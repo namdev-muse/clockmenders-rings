@@ -1,6 +1,6 @@
-// The Clockmender's Rings v0.1.0 — headless render check: menu
+// The Clockmender's Rings v0.2.0 — headless render check: menu
 // over the live dusk plaza, sealed ledger chips answer by name,
-// solver lines ring Towers I–III true at par through public
+// solver lines ring Towers I–VI true at par through public
 // keyboard inputs, counterweights bank once, over-budget banner
 // + named denial, undo/restart/pause, size-sweep screenshots,
 // no console errors. Run: node tests/render-check.js
@@ -24,8 +24,8 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Clockmender\'s Rings',
     (await page.locator('#screen-menu h1').innerText()).includes('Clockmender'));
-  check('hook reports v0.1.0', await page.evaluate(() => window.__rings.version) === '0.1.0');
-  check('three tower cards', await page.locator('.level-card').count() === 3);
+  check('hook reports v0.2.0', await page.evaluate(() => window.__rings.version) === '0.2.0');
+  check('six tower cards', await page.locator('.level-card').count() === 6);
   check('one district heading', await page.locator('.district-label').count() === 1);
   check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
     const p = document.querySelector('.menu-panel');
@@ -120,6 +120,41 @@ try {
   await pressKeys(['2', '2', 'd']); // rest of the par-5 solver line
   check('tower 3 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  // Towers IV–VI (M2): solver lines at par through public keys.
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 4 starts', (await state()).level === 4);
+  check('tower 4 scramble', (await state()).offsets.join(',') === '3,1,4');
+  await game.shot(path.join(SHOTS, 'tower4-1280x720.png'));
+  await pressKeys(['a', '2', '2', 'd', 'd']); // par-5 solver line
+  check('tower 4 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 5 starts', (await state()).level === 5);
+  check('tower 5 scramble', (await state()).offsets.join(',') === '5,4,1');
+  await game.shot(path.join(SHOTS, 'tower5-1280x720.png'));
+  await pressKeys(['a', 's', 's', '3', '3', '3']); // par-6 solver line
+  check('tower 5 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 6 starts', (await state()).level === 6);
+  check('tower 6 scramble', (await state()).offsets.join(',') === '5,0,3');
+  await game.shot(path.join(SHOTS, 'tower6-1280x720.png'));
+  await pressKeys(['1', '1', '1', '2', '2', 'd']); // par-6 solver line
+  check('tower 6 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+  check('tower 6 rank S', (await page.locator('#complete-rank').innerText()) === 'S');
+  check('last tower offers the plaza',
+    (await page.locator('#btn-next').innerText()).includes('plaza'));
+  await jsClick('#btn-next');
+  check('plaza return opens menu', await page.locator('#screen-menu.open').count() === 1);
+  check('menu tally counts six rung',
+    (await page.locator('#menu-tally').innerText()).includes('6 of 6'));
 
   await game.goto('?level=1&unlock=1');
   await pressKeys(['1', '1', '1', '1', '1', '1', '1']); // spend the whole budget

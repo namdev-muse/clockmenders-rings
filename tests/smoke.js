@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.1.0 — smoke tests for the pure sim:
+// The Clockmender's Rings v0.2.0 — smoke tests for the pure sim:
 // geared coupling, named free denials, win/budget/rank/score,
 // counterweight banking, undo, solver-certified pars, and the
 // sealed depth systems (decouple / chime / worn tooth) defined
@@ -23,9 +23,9 @@ const walk = (level, path, opts) => {
   return s;
 };
 
-check('version 0.1.0', VERSION === '0.1.0');
-check('three towers at M1', LEVELS.length === 3);
-check('sawtooth pars 4/6/5', LEVELS.map((l) => l.par).join('/') === '4/6/5');
+check('version 0.2.0', VERSION === '0.2.0');
+check('six towers at M2', LEVELS.length === 6);
+check('sawtooth pars 4/6/5/5/6/6', LEVELS.map((l) => l.par).join('/') === '4/6/5/5/6/6');
 for (const l of LEVELS) {
   const s = solve(l);
   check(`tower ${l.id} solver par certifies`, s && s.par === l.par, s && s.par);
@@ -34,7 +34,15 @@ for (const l of LEVELS) {
   check(`tower ${l.id} solver path rings true`, end.status === 'won' && end.turns === l.par);
   check(`tower ${l.id} par rank S`, rankFor(l, l.par) === 'S');
   check(`tower ${l.id} starts unaligned`, !isAligned(l.scramble));
-  check(`tower ${l.id} depth sealed at M1`, l.chimeEvery === null && l.wornTier === null);
+  check(`tower ${l.id} depth sealed until M4`, l.chimeEvery === null && l.wornTier === null);
+  // bells start on distinct notches spread around the tower:
+  // no two share a notch and the widest empty arc is half the
+  // tower at most, so the bells never cluster on one face.
+  const sorted = [...l.scramble].sort((x, y) => x - y);
+  const maxGap = Math.max(sorted[1] - sorted[0], sorted[2] - sorted[1],
+    sorted[0] + 6 - sorted[2]);
+  check(`tower ${l.id} bells spread, not clustered`,
+    new Set(l.scramble).size === 3 && maxGap <= 3, l.scramble.join(','));
 }
 
 // geared coupling vectors
