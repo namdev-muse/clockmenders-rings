@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.4.0 — smoke tests for the pure sim:
+// The Clockmender's Rings v0.4.1 — smoke tests for the pure sim:
 // geared coupling, named free denials, win/budget/rank/score,
 // counterweight banking, undo, solver-certified pars, and the
 // bound depth systems (decouple / chime / worn tooth): pars
@@ -24,7 +24,7 @@ const walk = (level, path, opts = { counterweights: 99 }) => {
   return s;
 };
 
-check('version 0.4.0', VERSION === '0.4.0');
+check('version 0.4.1', VERSION === '0.4.1');
 check('twelve towers at M4', LEVELS.length === 12);
 check('bound pars 4/6/5/5/6/6/5/6/7/6/6/8',
   LEVELS.map((l) => l.par).join('/') === '4/6/5/5/6/6/5/6/7/6/6/8');

@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.4.0 — headless render check: menu
+// The Clockmender's Rings v0.4.1 — headless render check: menu
 // over the live dusk plaza, ledger chips unseal one system at a
 // time (counterweights IV, chime VII, worn tooth X), solver
 // lines ring Towers I–XII true at bound par through public
@@ -25,7 +25,7 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Clockmender\'s Rings',
     (await page.locator('#screen-menu h1').innerText()).includes('Clockmender'));
-  check('hook reports v0.4.0', await page.evaluate(() => window.__rings.version) === '0.4.0');
+  check('hook reports v0.4.1', await page.evaluate(() => window.__rings.version) === '0.4.1');
   check('twelve tower cards', await page.locator('.level-card').count() === 12);
   check('three district headings', await page.locator('.district-label').count() === 3);
   check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
@@ -221,6 +221,10 @@ try {
   check('worn denial names itself live',
     (await page.locator('#toast-text').innerText()).includes('worn tooth'));
   check('worn denial spent no turn', (await state()).turns === 0);
+  const denialShown = await page.waitForFunction(() =>
+    parseFloat(getComputedStyle(document.querySelector('#toast')).opacity) > 0.9,
+    null, { timeout: 8000 }).then(() => true).catch(() => false);
+  check('worn denial toast visibly shown', denialShown);
   check('lantern district live', (await state()).district === 'The Lantern Steps',
     (await state()).district);
   await game.shot(path.join(SHOTS, 'tower10-1280x720.png'));
