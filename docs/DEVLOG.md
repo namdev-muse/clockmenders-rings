@@ -1,5 +1,33 @@
 # The Clockmender's Rings — devlog
 
+## v0.5.0 — M5 PEAK presentation pass (2026-12-20)
+
+- **The town got authored.** Timber-framed plaster houses with
+  gabled roofs, ridge beams, dormers, shuttered mullioned windows,
+  arched doors and window awnings replace the flat silhouettes; a
+  fogged distant skyline ring with church spires layers behind
+  them, drifting dusk clouds and a softened horizon with the last
+  of the sun low in the west. Woodsmoke curls from the chimneys,
+  warm motes drift in the lantern light, rain puddles catch the
+  glow, and stone benches dress the plaza in every district.
+- **The bells read.** Bell windows get a warm-hearted gradient
+  interior instead of a blown white arch, a bigger brass bell
+  with rim, rope and yoke, and dressed-stone keystone + pilasters.
+  Pointer ticks are now chevrons on iron backplates with arms
+  from both posts and an additive glow when their bell stands
+  true; the hover cue is three chevrons riding an arc, pulsing,
+  never a plain ring. The worn tooth flies a rust pennant so the
+  damage reads even when the chip has turned away.
+- **Light and materials.** Warm sunset rim + cool fill join the
+  moon key and lantern points; arch posts and beam are grained
+  wood with iron bands; plaster/timber texture joins stone,
+  cobble, shingle and wood. Menu parchment gains stitched rules
+  and corner wear, the primary button a slow brass sheen, HUD
+  plaque rivets, cards lift on hover — same layout, same fit.
+- **Evidence.** Screenshots now cover hover, rung-true and
+  over-budget states plus the size sweep; an fps/draw-call hook
+  feeds the render check. No gameplay, par or budget changed.
+
 ## v0.4.1 — M4 depth systems bound (2026-12-20)
 
 - Live-playtest fix (Tower XII NO-GO, narrow): denial toasts now
