@@ -1,6 +1,6 @@
-// The Clockmender's Rings v0.2.0 — headless render check: menu
+// The Clockmender's Rings v0.3.0 — headless render check: menu
 // over the live dusk plaza, sealed ledger chips answer by name,
-// solver lines ring Towers I–VI true at par through public
+// solver lines ring Towers I–XII true at par through public
 // keyboard inputs, counterweights bank once, over-budget banner
 // + named denial, undo/restart/pause, size-sweep screenshots,
 // no console errors. Run: node tests/render-check.js
@@ -20,13 +20,13 @@ async function pressKeys(keys) {
   for (const k of keys) { await page.keyboard.press(k); await waitIdle(); }
 }
 try {
-  await game.goto();
+  await game.goto('?unlock=1');
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Clockmender\'s Rings',
     (await page.locator('#screen-menu h1').innerText()).includes('Clockmender'));
-  check('hook reports v0.2.0', await page.evaluate(() => window.__rings.version) === '0.2.0');
-  check('six tower cards', await page.locator('.level-card').count() === 6);
-  check('one district heading', await page.locator('.district-label').count() === 1);
+  check('hook reports v0.3.0', await page.evaluate(() => window.__rings.version) === '0.3.0');
+  check('twelve tower cards', await page.locator('.level-card').count() === 12);
+  check('three district headings', await page.locator('.district-label').count() === 3);
   check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
     const p = document.querySelector('.menu-panel');
     const b = p.getBoundingClientRect();
@@ -35,6 +35,20 @@ try {
   check('canvas present', await page.locator('#canvas-wrap canvas').count() === 1);
   await page.waitForTimeout(800);
   await game.shot(path.join(SHOTS, 'menu-1280x720.png'));
+  // hovering a card relights the plaza to that card's district
+  await page.hover('.level-card:nth-of-type(12)').catch(() => {});
+  await page.evaluate(() => {
+    document.querySelectorAll('.level-card')[11]
+      .dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+  });
+  check('menu hover relights to Lantern Steps',
+    (await state()).district === 'The Lantern Steps', (await state()).district);
+  await page.evaluate(() => {
+    document.querySelectorAll('.level-card')[0]
+      .dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+  });
+  check('menu hover relights back to Old Town',
+    (await state()).district === 'The Old Town', (await state()).district);
 
   await jsClick('#btn-how');
   check('how screen opens', await page.locator('#screen-how.open').count() === 1);
@@ -149,12 +163,81 @@ try {
   check('tower 6 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
   check('tower 6 rank S', (await page.locator('#complete-rank').innerText()) === 'S');
+  check('tower 6 is not the last tower',
+    (await page.locator('#btn-next').innerText()).includes('Next'));
+
+  // Towers VII–IX (M3): the Verdigris Quarter relights the plaza.
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 7 starts', (await state()).level === 7);
+  check('tower 7 scramble', (await state()).offsets.join(',') === '2,3,5');
+  check('verdigris district live', (await state()).district === 'The Verdigris Quarter',
+    (await state()).district);
+  await game.shot(path.join(SHOTS, 'tower7-1280x720.png'));
+  await pressKeys(['1', '1', 's', 's', 'd']); // par-5 solver line
+  check('tower 7 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 8 starts', (await state()).level === 8);
+  check('tower 8 scramble', (await state()).offsets.join(',') === '2,0,3');
+  await game.shot(path.join(SHOTS, 'tower8-1280x720.png'));
+  await pressKeys(['1', '1', '1', 's', '3', '3']); // par-6 solver line
+  check('tower 8 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 9 starts', (await state()).level === 9);
+  check('tower 9 scramble', (await state()).offsets.join(',') === '0,5,3');
+  await game.shot(path.join(SHOTS, 'tower9-1280x720.png'));
+  await pressKeys(['1', '1', '2', '2', 'd']); // par-5 solver line
+  check('tower 9 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  // Towers X–XII (M3): the Lantern Steps, deep night.
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 10 starts', (await state()).level === 10);
+  check('tower 10 scramble', (await state()).offsets.join(',') === '3,0,5');
+  check('lantern district live', (await state()).district === 'The Lantern Steps',
+    (await state()).district);
+  await game.shot(path.join(SHOTS, 'tower10-1280x720.png'));
+  await pressKeys(['a', '2', '2', '3', '3', '3']); // par-6 solver line
+  check('tower 10 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 11 starts', (await state()).level === 11);
+  check('tower 11 scramble', (await state()).offsets.join(',') === '5,3,2');
+  await game.shot(path.join(SHOTS, 'tower11-1280x720.png'));
+  await pressKeys(['a', 's', 's', '3', '3']); // par-5 solver line
+  check('tower 11 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 12 starts', (await state()).level === 12);
+  check('tower 12 scramble', (await state()).offsets.join(',') === '1,4,5');
+  await game.shot(path.join(SHOTS, 'tower12-1280x720.png'));
+  await pressKeys(['1', '1', '1', 's', 's', 'd']); // par-6 solver line
+  check('tower 12 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+  check('tower 12 rank S', (await page.locator('#complete-rank').innerText()) === 'S');
+  check('counterweights banked on all twelve (+36)',
+    (await state()).counterweights === 36, (await state()).counterweights);
   check('last tower offers the plaza',
     (await page.locator('#btn-next').innerText()).includes('plaza'));
+  check('last tower hides duplicate plaza button',
+    await page.evaluate(() =>
+      getComputedStyle(document.querySelector('#btn-complete-menu')).display === 'none'));
+  await game.shot(path.join(SHOTS, 'complete12-1280x720.png'));
   await jsClick('#btn-next');
   check('plaza return opens menu', await page.locator('#screen-menu.open').count() === 1);
-  check('menu tally counts six rung',
-    (await page.locator('#menu-tally').innerText()).includes('6 of 6'));
+  check('menu tally counts twelve rung',
+    (await page.locator('#menu-tally').innerText()).includes('12 of 12'));
 
   await game.goto('?level=1&unlock=1');
   await pressKeys(['1', '1', '1', '1', '1', '1', '1']); // spend the whole budget

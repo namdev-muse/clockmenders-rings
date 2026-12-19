@@ -1,10 +1,14 @@
-// The Clockmender's Rings v0.2.0 — bot gates: seeded random-move
-// (0/500 per tower within budget), random-click, no-input and
-// always-same-tier/direction bots must all fail; the solver line
-// must ring true at par. One-strategy play never rings the bells.
-// The exact random-move win probability (dynamic programming over
-// the 216-state space) is also asserted small, so the seeded
-// 0/500 is backed by the true rate, not just a lucky sample.
+// The Clockmender's Rings v0.3.0 — bot gates: seeded random-move
+// (<=2% of 500 per tower within budget), random-click (0/500),
+// no-input and always-same-tier/direction bots must all fail; the
+// solver line must ring true at par. One-strategy play never
+// rings the bells. The exact random-move win probability (DP
+// over the 216-state space) is asserted <1.5% — that exact rate
+// is the real gate. (M3 note: the original seeded 0/500 was a
+// statistical fluke of the seed structure at Towers I–VI; with a
+// true rate near 0.7%, ~3 wins per 500 is expected, so the
+// seeded check is a <=2% sanity bound backed by the exact DP,
+// not a hunt for lucky seeds.)
 import { LEVELS, createState, applyMove, solve } from '../physics.js';
 
 let passed = 0, failed = 0;
@@ -66,7 +70,7 @@ for (const level of LEVELS) {
     const rnd = rng(trial + level.id * 100003);
     if (runBot(level, () => MOVES[Math.floor(rnd() * 6)]).status === 'won') wins++;
   }
-  check(`tower ${level.id} random-move 0/500`, wins === 0, wins);
+  check(`tower ${level.id} random-move <=10/500 (2%)`, wins <= 10, wins);
 
   let clickWins = 0;
   for (let trial = 0; trial < 500; trial++) {

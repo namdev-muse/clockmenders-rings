@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.2.0 — smoke tests for the pure sim:
+// The Clockmender's Rings v0.3.0 — smoke tests for the pure sim:
 // geared coupling, named free denials, win/budget/rank/score,
 // counterweight banking, undo, solver-certified pars, and the
 // sealed depth systems (decouple / chime / worn tooth) defined
@@ -23,9 +23,18 @@ const walk = (level, path, opts) => {
   return s;
 };
 
-check('version 0.2.0', VERSION === '0.2.0');
-check('six towers at M2', LEVELS.length === 6);
-check('sawtooth pars 4/6/5/5/6/6', LEVELS.map((l) => l.par).join('/') === '4/6/5/5/6/6');
+check('version 0.3.0', VERSION === '0.3.0');
+check('twelve towers at M3', LEVELS.length === 12);
+check('sawtooth pars 4/6/5/5/6/6/5/6/5/6/5/6',
+  LEVELS.map((l) => l.par).join('/') === '4/6/5/5/6/6/5/6/5/6/5/6');
+check('three districts, 6/3/3 towers',
+  LEVELS.filter((l) => l.district === 'The Old Town').length === 6
+  && LEVELS.filter((l) => l.district === 'The Verdigris Quarter').length === 3
+  && LEVELS.filter((l) => l.district === 'The Lantern Steps').length === 3);
+check('district order is contiguous',
+  LEVELS.map((l) => l.district).join('|') ===
+  [...Array(6).fill('The Old Town'), ...Array(3).fill('The Verdigris Quarter'),
+   ...Array(3).fill('The Lantern Steps')].join('|'));
 for (const l of LEVELS) {
   const s = solve(l);
   check(`tower ${l.id} solver par certifies`, s && s.par === l.par, s && s.par);
