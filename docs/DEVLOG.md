@@ -1,6 +1,12 @@
 # The Clockmender's Rings — devlog
 
-## v0.4.0 — M4 depth systems bound (2026-12-20)
+## v0.4.1 — M4 depth systems bound (2026-12-20)
+
+- Live-playtest fix (Tower XII NO-GO, narrow): denial toasts now
+  hold 4.2s so the named refusal is unmissable, and direction
+  glyphs that rendered blank in some fonts (↻/⟲/✕/⌫) are
+  spelled out (clockwise / CCW / Backspace). Render check now
+  asserts the worn-denial toast is visibly shown, not just set.
 
 - **The ledger unseals one system at a time.** Counterweights
   open at Tower IV: spend 3 (Q, the ledger chip, or the tier-bar
