@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.3.0 — 3D clock-tower ring-alignment
+// The Clockmender's Rings v0.4.0 — 3D clock-tower ring-alignment
 // puzzle (Three.js 0.160.0, pinned CDN import map, no build step).
 // Turn a geared stone tier one notch; its neighbours gear back.
 // Bring every brass bell under the pointer arch within budget.
@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {
   VERSION, LEVELS, levelById, createState, applyMove, undo,
-  rankFor, scoreFor, counterweightsFor, alignedCount, PRICES,
+  rankFor, scoreFor, counterweightsFor, alignedCount, PRICES, chimeIn,
 } from './physics.js';
 
 const params = new URLSearchParams(location.search);
@@ -86,6 +86,8 @@ const sfx = {
     tone(freq * 2.74, 0.9, { gain: gain * 0.28, at });
     tone(freq * 4.07, 0.5, { gain: gain * 0.14, at });
   },
+  chime() { sfx.bell(1567.98, 0, 0.1); sfx.bell(2093, 0.12, 0.07); },
+  decouple() { tone(392, 0.3, { type: 'triangle', gain: 0.14 }); tone(587.33, 0.36, { type: 'triangle', gain: 0.1, at: 0.09 }); },
   solve() {
     sfx.bell(523.25, 0, 0.18); sfx.bell(659.25, 0.22, 0.16);
     sfx.bell(783.99, 0.44, 0.18); sfx.bell(1046.5, 0.72, 0.13);
@@ -614,6 +616,7 @@ const tierGroups = [];
 const bellPivots = [];
 const bellBackMats = [];
 const hitMeshes = [];
+const wornMarkers = [];
 
 function archShape(w, h) {
   const s = new THREE.Shape();
@@ -677,6 +680,26 @@ function buildTier(i) {
   );
   gearRing.position.y = 0.2; gearRing.castShadow = true;
   group.add(gearRing);
+
+  // worn-tooth marker (shown only on the marked tier): a chipped
+  // rust tooth with a brass warning pin, riding the gear ring so
+  // the damage turns with the tier it belongs to.
+  const worn = new THREE.Group();
+  const chip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.34, 0.2, 0.3),
+    new THREE.MeshStandardMaterial({ color: 0x9a4a38, roughness: 0.95 }),
+  );
+  chip.position.set(0, 0.34, r + 0.14); chip.rotation.z = 0.5; chip.rotation.x = -0.3;
+  worn.add(chip);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.5, 8), MAT.brass);
+  pin.position.set(0, 0.62, r + 0.14); pin.rotation.x = 0.35;
+  worn.add(pin);
+  const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 9), MAT.brass);
+  pinHead.position.set(0, 0.86, r + 0.05);
+  worn.add(pinHead);
+  worn.visible = false;
+  group.add(worn);
+  wornMarkers.push(worn);
 
   // cornice with dentils at the tier crown
   const cornice = new THREE.Mesh(
@@ -970,6 +993,7 @@ let state = createState(level, { counterweights: save.counterweights });
 let angles = level.scramble.map((o) => o * Math.PI / 3);
 let anim = null;              // { t, dur, from:[], to:[], onDone }
 let hoveredTier = -1;
+let decoupleArmed = false;
 let hoverDir = 1;
 let swingT = 99;              // bell-swing clock; large = still
 let trauma = 0;
@@ -1023,7 +1047,9 @@ function buildLevelCards() {
       `<span class="numeral">${ROMAN[l.id - 1]}</span>` +
       `<span class="card-main"><span class="card-name">${l.name}</span>` +
       `<span class="card-sub">${locked ? 'Locked — ring the tower before it'
-        : `par ${l.par} turns · budget ${l.budget}${best ? ` · best ${best} turns` : ''}`}</span></span>` +
+        : `par ${l.par}/${l.budget}${best ? ` · best ${best}` : ''}` +
+          `${l.weightsOpen ? ' · ⚙' : ''}${l.chimeEvery ? ` ♪${l.chimeEvery}` : ''}` +
+          `${l.wornTier !== null ? ` · worn ${['bot', 'mid', 'top'][l.wornTier]}` : ''}`}</span></span>` +
       `<span class="card-rank${rank ? '' : ' empty'}">${rank || (locked ? '—' : '·')}</span>`;
     card.addEventListener('click', () => { ensureAudio(); sfx.tick(); startLevel(l.id); });
     card.addEventListener('mouseenter', () => applyDistrict(l.district));
@@ -1038,7 +1064,7 @@ function buildLevelCards() {
 function updateHUD() {
   $('hud-level').textContent = `Tower ${ROMAN[level.id - 1]} — ${level.name.replace(/^The /, '')}`;
   $('hud-turns').textContent = `${state.turns} turn${state.turns === 1 ? '' : 's'} · par ${level.par}`;
-  $('hud-weights-n').textContent = save.counterweights;
+  $('hud-weights-n').textContent = state.counterweights;
   $('hint').textContent = level.hint;
   document.querySelector('.ledger-title').textContent =
     level.district + ' — clockmender\'s ledger';
@@ -1049,12 +1075,102 @@ function updateHUD() {
     pip.className = 'pip' + (i < state.turns ? ' spent' : '') + (i === level.par - 1 ? ' par' : '');
     pips.appendChild(pip);
   }
-  // aligned bells: tick + window glow
+  // aligned bells: tick + window glow; the top tick flares when
+  // the next turn will trigger the chime slip (telegraph).
+  const slipNext = chimeIn(level, state.turns) === 1 && state.status === 'playing';
   state.offsets.forEach((o, i) => {
     const aligned = o === 0;
-    tickMats[i].emissiveIntensity = aligned ? 2.2 : 0.12;
+    tickMats[i].emissiveIntensity = aligned ? 2.2 : (i === 2 && slipNext ? 1.5 : 0.12);
     bellBackMats[i].emissiveIntensity = aligned ? 2.4 : 1.15;
   });
+  wornMarkers.forEach((m, i) => { m.visible = level.wornTier === i; });
+  document.querySelectorAll('.turn-btn').forEach((btn) => {
+    const wornBtn = Number(btn.dataset.tier) === level.wornTier;
+    btn.classList.toggle('worn', wornBtn);
+    btn.title = wornBtn
+      ? `Worn tooth — the ${TIER_NAMES[level.wornTier]} tier will not turn back`
+      : '';
+  });
+  updateLedgerChips();
+}
+
+// Ledger chips unseal one system at a time, as each is taught:
+// counterweights at Tower IV, the chime at VII, the worn tooth
+// at X. Before its tower a chip stays a sealed "?" page.
+function updateLedgerChips() {
+  const w = $('chip-weights'), c = $('chip-chime'), t = $('chip-worn');
+  if (!level.weightsOpen) {
+    w.textContent = '? Counterweights';
+    w.className = 'chip sealed';
+  } else if (state.decoupledUsed) {
+    w.textContent = '⚙ Freed turn spent';
+    w.className = 'chip spent';
+  } else if (decoupleArmed) {
+    w.textContent = '⚙ Freed turn armed — pick a tier';
+    w.className = 'chip armed';
+  } else {
+    w.textContent = `⚙ Free one turn · ${PRICES.decouple} counterweights (Q)`;
+    w.className = 'chip open';
+  }
+  if (level.id < 7) {
+    c.textContent = '? Chime schedule';
+    c.className = 'chip sealed';
+  } else if (level.chimeEvery) {
+    const n = chimeIn(level, state.turns);
+    c.textContent = n === 1
+      ? '♪ Chime on your next turn — top slips ↻'
+      : `♪ Chime in ${n} turns · top slips ↻`;
+    c.className = 'chip open' + (n === 1 ? ' urgent' : '');
+  } else {
+    c.textContent = '♪ No chime on this tower';
+    c.className = 'chip open quiet';
+  }
+  if (level.id < 10) {
+    t.textContent = '? Worn tooth';
+    t.className = 'chip sealed';
+  } else if (level.wornTier !== null) {
+    t.textContent = `✕ Worn tooth · ${TIER_NAMES[level.wornTier]} tier turns ↻ only`;
+    t.className = 'chip open worn-chip';
+  } else {
+    t.textContent = '✕ No worn tooth here';
+    t.className = 'chip open quiet';
+  }
+  $('ledger-note').textContent = !level.weightsOpen
+    ? 'Sealed pages — the guild opens them on later towers.'
+    : level.id < 7
+      ? 'One freed turn per tower. Undo or restart refunds the spend.'
+      : level.id < 10
+        ? 'The chime slip lands after your turn — count it in.'
+        : 'Worn teeth refuse by name and cost nothing.';
+  const db = $('btn-decouple');
+  db.classList.toggle('armed', decoupleArmed);
+  db.classList.toggle('spent', state.decoupledUsed);
+  $('decouple-label').textContent = !level.weightsOpen ? 'Sealed'
+    : state.decoupledUsed ? 'Spent'
+    : decoupleArmed ? 'Armed!' : `Free turn ${PRICES.decouple}⚙`;
+}
+
+function toggleDecouple() {
+  ensureAudio();
+  if (mode !== 'play' || paused) return;
+  if (!level.weightsOpen) {
+    toast(`Counterweights: spare turns bank here; spend ${PRICES.decouple} to free one turn from the gearing. The guild seals this page until Tower IV.`, 3600);
+    sfx.tick(); return;
+  }
+  if (state.decoupledUsed) {
+    toast('The freed turn is spent — one per tower. Undo or restart to mend differently.', 3000);
+    sfx.denial(); return;
+  }
+  if (!decoupleArmed && state.counterweights < PRICES.decouple) {
+    toast(`Not enough counterweights — freeing a turn costs ${PRICES.decouple}, the pouch holds ${state.counterweights}. Ring earlier towers under budget to bank more.`, 3600);
+    sfx.denial(); return;
+  }
+  decoupleArmed = !decoupleArmed;
+  sfx.tick();
+  toast(decoupleArmed
+    ? `Counterweights hung: your next turn is freed from the gearing (${PRICES.decouple} spent when it lands). Q to stand down.`
+    : 'Counterweights stood down — the gearing holds as usual.', 2800);
+  updateHUD();
 }
 
 function animateAngles(to, dur = 0.48, onDone = null) {
@@ -1075,6 +1191,7 @@ function startLevel(id) {
   paused = false;
   clearTimeout(completeTimer);
   state = createState(level, { counterweights: save.counterweights });
+  decoupleArmed = false;
   animateAngles(level.scramble.map((o, i) => shortestTo(o, angles[i])), 0.7);
   $('over-banner').classList.add('hidden');
   showScreen(null);
@@ -1094,7 +1211,9 @@ const DENIALS = {
   'already-rung': 'The bells already ring true.',
   'budget-spent': 'The turns are spent — undo (U) or wind it back (⌫).',
   'worn-tooth': 'A worn tooth: this tier will not turn back.',
-  'not-enough-counterweights': `Not enough counterweights — decoupling costs ${PRICES.decouple}.`,
+  'not-enough-counterweights': `Not enough counterweights — freeing a turn costs ${PRICES.decouple}.`,
+  'sealed-weights': 'The counterweight page is sealed until Tower IV.',
+  'decouple-spent': 'The freed turn is spent — one per tower.',
   'no-such-tier': 'There is no such tier on this tower.',
   'nothing-to-undo': 'Nothing to undo — the tower stands as it was wound.',
 };
@@ -1105,7 +1224,7 @@ function tryTurn(tier, dir) {
   if (paused) { toast('The gears rest — resume to mend (P).'); sfx.denial(); return; }
   if (anim) return; // gears still turning; the tap is simply early
   const before = alignedCount(state.offsets);
-  const result = applyMove(level, state, tier, dir);
+  const result = applyMove(level, state, tier, dir, { decouple: decoupleArmed });
   if (!result.ok) {
     toast(DENIALS[result.reason] || 'The gears refuse.');
     sfx.denial();
@@ -1113,13 +1232,28 @@ function tryTurn(tier, dir) {
     return;
   }
   state = result.state;
+  const wasDecoupled = result.events.decoupled;
+  decoupleArmed = false;
   const delta = [0, 0, 0];
   delta[tier] += dir;
-  if (tier > 0) delta[tier - 1] -= dir;
-  if (tier < 2) delta[tier + 1] -= dir;
+  if (!wasDecoupled) {
+    if (tier > 0) delta[tier - 1] -= dir;
+    if (tier < 2) delta[tier + 1] -= dir;
+  }
   if (result.events.chimeSlip) delta[2] += 1;
   const to = angles.map((a, i) => a + delta[i] * Math.PI / 3);
   sfx.gear(dir);
+  if (wasDecoupled) {
+    sfx.decouple();
+    toast('The counterweights hold — the neighbours never felt that turn.', 2400);
+  }
+  if (result.events.chimeSlip) {
+    sfx.chime();
+    spawnParticles(0, TIER_Y[2] + TIER_H[2] * 0.56, TIER_R[2] + 0.7, 26, 0xf2d492, 2.2, 2.0);
+    if (state.status !== 'won') {
+      toast('The chime slips the top tier one notch clockwise.', 2600);
+    }
+  }
   if (save.settings.shake) trauma = Math.max(trauma, 0.1);
   const bellY = TIER_Y[tier] + TIER_H[tier] * 0.56;
   spawnParticles(0, bellY, TIER_R[tier] + 0.5, 16, 0xd9b264);
@@ -1146,8 +1280,9 @@ function onWin() {
   const rank = rankFor(level, state.turns);
   const score = scoreFor(level, state.turns);
   let banked = 0;
+  save.counterweights = state.counterweights; // spend lands for good
   if (!save.bankedLevels.includes(level.id)) {
-    banked = counterweightsFor(level, state.turns);
+    banked = counterweightsFor(level, state.turns, state.spent);
     save.counterweights += banked;
     save.bankedLevels.push(level.id);
   }
@@ -1159,6 +1294,7 @@ function onWin() {
     save.ranks[level.id] = rank;
   }
   save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, level.id + 1));
+  state.counterweights = save.counterweights; // pouch shows the banked total
   persist();
   updateHUD();
   $('complete-rank').textContent = rank;
@@ -1166,6 +1302,7 @@ function onWin() {
   $('complete-detail').textContent =
     `Rung true in ${state.turns} turns (par ${level.par}) · score ${score}` +
     (banked ? ` · ${banked} counterweight${banked === 1 ? '' : 's'} banked` : '') +
+    (state.spent ? ` · ${state.spent} spent freeing a turn` : '') +
     (state.turns <= level.par ? ' · a mender’s touch.' : '.');
   const isLast = level.id >= LEVELS.length;
   $('btn-next').textContent = isLast ? 'Return to the plaza' : 'Next tower';
@@ -1180,6 +1317,7 @@ function tryUndo() {
   const result = undo(state);
   if (!result.ok) { toast(DENIALS[result.reason]); sfx.denial(); return; }
   state = result.state;
+  decoupleArmed = false;
   $('over-banner').classList.add('hidden');
   sfx.gear(-1);
   animateAngles(state.offsets.map((o, i) => shortestTo(o, angles[i])), 0.4);
@@ -1190,6 +1328,7 @@ function tryRestart() {
   ensureAudio();
   if (mode !== 'play' || anim) return;
   state = createState(level, { counterweights: save.counterweights });
+  decoupleArmed = false;
   $('over-banner').classList.add('hidden');
   sfx.gear(-1);
   animateAngles(level.scramble.map((o, i) => shortestTo(o, angles[i])), 0.55);
@@ -1251,14 +1390,24 @@ $('btn-restart').addEventListener('click', tryRestart);
 $('btn-over-undo').addEventListener('click', tryUndo);
 $('btn-over-restart').addEventListener('click', tryRestart);
 
-const SEALED = {
-  'chip-weights': `Counterweights: spare turns bank here; spend ${PRICES.decouple} to decouple one turn so neighbours hold still. The guild seals this page until later towers.`,
-  'chip-chime': 'Chime schedule: on marked towers, every Nth turn the top tier slips one extra notch — telegraphed before it bites. Sealed for now.',
-  'chip-worn': 'Worn tooth: on marked towers one named tier cannot turn counter-clockwise. Sealed for now.',
-};
-for (const [id, msg] of Object.entries(SEALED)) {
-  $(id).addEventListener('click', () => { ensureAudio(); sfx.tick(); toast(msg, 3600); });
-}
+$('chip-weights').addEventListener('click', toggleDecouple);
+$('btn-decouple').addEventListener('click', toggleDecouple);
+$('chip-chime').addEventListener('click', () => {
+  ensureAudio(); sfx.tick();
+  toast(level.id < 7
+    ? 'Chime schedule: on marked towers, every Nth turn the top tier slips one extra notch — telegraphed before it bites. Sealed until Tower VII.'
+    : level.chimeEvery
+      ? `Chime schedule: every ${level.chimeEvery}th turn the top tier slips one notch clockwise, after your turn. Next slip in ${chimeIn(level, state.turns)} turn(s).`
+      : 'No chime schedule on this tower — the top tier moves only when the gearing tells it to.', 3600);
+});
+$('chip-worn').addEventListener('click', () => {
+  ensureAudio(); sfx.tick();
+  toast(level.id < 10
+    ? 'Worn tooth: on marked towers one named tier cannot turn counter-clockwise. Sealed until Tower X.'
+    : level.wornTier !== null
+      ? `Worn tooth: the ${TIER_NAMES[level.wornTier]} tier will not turn counter-clockwise — send it the long way round, or free a turn with counterweights.`
+      : 'No worn tooth on this tower — every tier turns both ways.', 3600);
+});
 
 function setPaused(on) {
   if (mode !== 'play') return;
@@ -1337,6 +1486,7 @@ addEventListener('keydown', (e) => {
   else if (code === 'KeyD') tryTurn(2, -1);
   else if (code === 'Backspace') { e.preventDefault(); tryRestart(); }
   else if (code === 'KeyU') tryUndo();
+  else if (code === 'KeyQ') toggleDecouple();
   else if (code === 'KeyP' || code === 'Escape') setPaused(!paused);
 });
 
@@ -1439,7 +1589,14 @@ window.__rings = {
     par: level.par,
     budget: level.budget,
     aligned: alignedCount(state.offsets),
-    counterweights: save.counterweights,
+    counterweights: state.counterweights,
+    spent: state.spent,
+    decoupledUsed: state.decoupledUsed,
+    decoupleArmed,
+    weightsOpen: level.weightsOpen,
+    chimeEvery: level.chimeEvery,
+    chimeIn: chimeIn(level, state.turns),
+    wornTier: level.wornTier,
     rank: state.status === 'won' ? rankFor(level, state.turns) : null,
     hoveredTier,
     district: currentDistrict,

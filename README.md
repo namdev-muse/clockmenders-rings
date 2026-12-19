@@ -24,9 +24,18 @@ true at dusk.
   within the turn budget. Rank **S** at par, **A** near it, **B** by
   a whisker. Pars are certified by an exact BFS solver, never by
   formula.
-- **Counterweights:** spare budget turns bank as counterweights the
-  first time a tower rings true. The guild's ledger keeps sealed
-  pages on spending them — later towers open them.
+- **Counterweights (Tower IV):** spare budget turns bank as
+  counterweights the first time a tower rings true. Spend 3 —
+  press `Q` or the ledger chip — to free one turn from the
+  gearing: its neighbours hold still. Once per tower; undo and
+  restart refund the spend, and banking is net of what you spent.
+- **Chime schedule (Tower VII):** on marked towers, every Nth
+  turn the top tier slips one extra notch clockwise, after your
+  turn. The ledger counts it down; the top tick flares before it
+  bites. Frequencies escalate: every 5th, 4th, then 3rd turn.
+- **Worn tooth (Tower X):** one named tier cannot turn
+  counter-clockwise — its chipped tooth is marked in rust on the
+  gear ring. Send it the long way round, or free a turn.
 - **Cheap failure:** `⌫` winds the tower back free, `U` undoes one
   turn, `P` pauses, `M` mutes. Running out of turns costs nothing
   but pride.
@@ -34,48 +43,49 @@ true at dusk.
 There is no oracle: the pointer and the bells are shown, never the
 turn sequence. Hovering a tier shows only which way it would turn.
 
-## The towers (v0.3.0)
+## The towers (v0.4.0)
 
-Twelve towers across three districts, sawtooth pars
-4 / 6 / 5 / 5 / 6 / 6 / 5 / 6 / 5 / 6 / 5 / 6. Every tower's bells
+Twelve towers across three districts, bound pars
+4 / 6 / 5 / 5 / 6 / 6 / 5 / 6 / 7 / 6 / 6 / 8 — certified by the
+exact solver under each tower's bound rules. Every tower's bells
 start on distinct notches spread around the stone, never clustered
 on one face. Each district relights the plaza and swaps its
 dressing — hover a tower card in the menu and the plaza answers.
+The ledger unseals one depth system at a time: counterweights in
+the Old Town, the chime in the Verdigris Quarter, worn teeth on
+the Lantern Steps.
 
 **The Old Town** — slate dusk, barrels and crates:
 
 1. **The Market Tower** — learn the gearing.
 2. **The Verdigris Tower** — the middle bell starts true; keep it.
 3. **The Dusk Tower** — fewer turns, but no bell starts home.
-4. **The Coppersmith Tower** — the bottom bell faces clean away;
-   end tiers disturb only the middle.
+4. **The Coppersmith Tower** — the counterweight page opens:
+   spend 3 to free one turn from the gearing.
 5. **The Guildhall Tower** — every bell near home, yet par is
-   six. Count net turns, not distance.
+   six. A freed turn cuts deep — at a price.
 6. **The Watch Tower** — the middle rings true, the top faces
-   away; whoever steals the middle must give it back.
+   away; free the turn that would steal the middle.
 
 **The Verdigris Quarter** — copper-green gloaming, market stalls
 under striped awnings, a fountain:
 
-7. **The Fountain Tower** — the middle bell faces clean away; set
-   it with its neighbours.
-8. **The Copperdome Tower** — middle true, top away, bottom two
-   out. Spend the middle last.
-9. **The Raincourt Tower** — the bottom already rings true; only
-   the middle can steal it.
+7. **The Fountain Tower** — the chime arrives: every 5th turn
+   the top tier slips one notch clockwise.
+8. **The Copperdome Tower** — middle true under its copper dome,
+   and the chime quickens to every 4th turn.
+9. **The Raincourt Tower** — no bell home, chime every 3rd turn.
+   Slow lines are punished twice.
 
 **The Lantern Steps** — deep night, paper-lantern strings and
 stone step lanterns:
 
-10. **The Lamplighter Tower** — bottom away, middle true, top one
-    notch back.
-11. **The Ninety Steps Tower** — the bells stair down the tower,
-    none of them home.
-12. **The Mender's Tower** — every bell crowds the pointer's
-    shoulder, yet none stands under it.
-
-The sealed depth systems (counterweight decoupling, chime
-schedules, worn teeth) arrive in later milestones.
+10. **The Lamplighter Tower** — a worn tooth: the middle tier
+    turns clockwise only.
+11. **The Ninety Steps Tower** — the bottom tooth is worn and
+    the chime slips the top every 4th turn.
+12. **The Mender's Tower** — the top tier will not turn back, and
+    the chime slips it besides. Every page of the ledger, at once.
 
 ![The Verdigris Quarter](docs/screenshots/tower7-1280x720.png)
 
@@ -87,8 +97,9 @@ schedules, worn teeth) arrive in later milestones.
   static files on GitHub Pages.
 - Pure deterministic sim in `physics.js` (no DOM, no Three.js, no
   `Math.random`): geared coupling, budget, rank, undo, exact BFS
-  solver, and the depth systems defined + unit-tested before they
-  are bound in play.
+  solver, and the bound depth systems — counterweight decoupling,
+  chime schedules, worn teeth — with binding proven in tests
+  (ignoring a system fails; a purchase cuts par).
 - Procedural canvas textures (stone courses, cobbles, verdigris
   shingles, wood), ACES tone mapping, shadows, WebAudio synth
   (gear ratchets, bell partials) — no asset files.

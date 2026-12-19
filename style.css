@@ -1,4 +1,4 @@
-/* The Clockmender's Rings v0.3.0 — brass plaque + ink on
+/* The Clockmender's Rings v0.4.0 — brass plaque + ink on
    parchment over a dusk slate-blue plaza. Serif display type,
    verdigris and warm window amber accents. Zero neon. */
 :root {
@@ -222,6 +222,35 @@ button:focus-visible { outline: 3px solid var(--verdigris); outline-offset: 2px;
 }
 .chip:hover, .chip:focus-visible { filter: brightness(1.07); transform: translateY(-1px); }
 .ledger-note { margin-top: 9px; font-size: 12.5px; font-style: italic; color: var(--ink-soft); }
+.chip.open { border-style: solid; color: var(--ink); background: linear-gradient(180deg, #f7ecd2, #e6d3a8); }
+.chip.armed {
+  border-style: solid; color: #fdf3d8; font-weight: bold;
+  background: linear-gradient(180deg, var(--verdigris), #2f6b5e);
+  box-shadow: 0 0 0 2px rgba(63, 125, 116, 0.45), 0 4px 12px rgba(20, 50, 45, 0.4);
+}
+.chip.spent { border-style: solid; opacity: 0.55; }
+.chip.quiet { opacity: 0.7; font-style: italic; }
+.chip.urgent {
+  color: #fdf3d8; font-weight: bold; border-color: var(--brick);
+  background: linear-gradient(180deg, #c25b45, var(--brick));
+  animation: chip-pulse 0.9s ease-in-out infinite alternate;
+}
+.chip.worn-chip { border-color: var(--brick); color: var(--brick); font-weight: bold; }
+@keyframes chip-pulse {
+  from { box-shadow: 0 0 0 0 rgba(154, 74, 56, 0.0); }
+  to { box-shadow: 0 0 0 4px rgba(154, 74, 56, 0.4); }
+}
+.turn-btn.worn {
+  color: #fdf3d8; position: relative;
+  background: repeating-linear-gradient(45deg, #a8543f 0 7px, #8a4230 7px 14px);
+}
+#btn-decouple.armed {
+  color: #fdf3d8; background: linear-gradient(180deg, var(--verdigris), #2f6b5e);
+  box-shadow: 0 8px 22px rgba(5, 8, 16, 0.55), 0 0 0 2px rgba(63, 125, 116, 0.55);
+}
+#btn-decouple.armed .bar-glyph { color: #fdf3d8; }
+#btn-decouple.spent { opacity: 0.55; }
+#decouple-label { white-space: nowrap; }
 
 /* ---------- tier bar ---------- */
 #tier-bar {
