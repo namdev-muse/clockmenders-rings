@@ -1,12 +1,13 @@
-// The Clockmender's Rings v0.3.0 — smoke tests for the pure sim:
+// The Clockmender's Rings v0.4.0 — smoke tests for the pure sim:
 // geared coupling, named free denials, win/budget/rank/score,
 // counterweight banking, undo, solver-certified pars, and the
-// sealed depth systems (decouple / chime / worn tooth) defined
-// and proven binding before M4 binds them.
+// bound depth systems (decouple / chime / worn tooth): pars
+// certified under the bound rules, ignoring a system fails,
+// purchases cut par.
 import {
   VERSION, LEVELS, levelById, moveVector, createState, applyMove,
   undo, rankFor, scoreFor, counterweightsFor, alignedCount,
-  isAligned, PRICES, solve,
+  isAligned, PRICES, solve, chimeIn,
 } from '../physics.js';
 
 let passed = 0, failed = 0;
@@ -14,7 +15,7 @@ const check = (name, cond, extra) => {
   if (cond) { passed++; console.log('  PASS ' + name); }
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
-const walk = (level, path, opts) => {
+const walk = (level, path, opts = { counterweights: 99 }) => {
   let s = createState(level, opts);
   for (const m of path) {
     const r = applyMove(level, s, m.tier, m.dir, { decouple: !!m.decouple });
@@ -23,10 +24,10 @@ const walk = (level, path, opts) => {
   return s;
 };
 
-check('version 0.3.0', VERSION === '0.3.0');
-check('twelve towers at M3', LEVELS.length === 12);
-check('sawtooth pars 4/6/5/5/6/6/5/6/5/6/5/6',
-  LEVELS.map((l) => l.par).join('/') === '4/6/5/5/6/6/5/6/5/6/5/6');
+check('version 0.4.0', VERSION === '0.4.0');
+check('twelve towers at M4', LEVELS.length === 12);
+check('bound pars 4/6/5/5/6/6/5/6/7/6/6/8',
+  LEVELS.map((l) => l.par).join('/') === '4/6/5/5/6/6/5/6/7/6/6/8');
 check('three districts, 6/3/3 towers',
   LEVELS.filter((l) => l.district === 'The Old Town').length === 6
   && LEVELS.filter((l) => l.district === 'The Verdigris Quarter').length === 3
@@ -43,7 +44,15 @@ for (const l of LEVELS) {
   check(`tower ${l.id} solver path rings true`, end.status === 'won' && end.turns === l.par);
   check(`tower ${l.id} par rank S`, rankFor(l, l.par) === 'S');
   check(`tower ${l.id} starts unaligned`, !isAligned(l.scramble));
-  check(`tower ${l.id} depth sealed until M4`, l.chimeEvery === null && l.wornTier === null);
+  check(`tower ${l.id} systems unseal in order`,
+    l.weightsOpen === (l.id >= 4)
+    && (l.id < 7 ? l.chimeEvery === null : true)
+    && (l.id < 10 ? l.wornTier === null : true));
+  if (l.weightsOpen) {
+    check(`tower ${l.id} purchase cuts par`,
+      solve(l, { decoupleOnce: true }).par < l.par,
+      solve(l, { decoupleOnce: true }).par);
+  }
   // bells start on distinct notches spread around the tower:
   // no two share a notch and the widest empty arc is half the
   // tower at most, so the bells never cluster on one face.
@@ -102,25 +111,43 @@ check('score rewards spare turns', scoreFor(L1, L1.par) > scoreFor(L1, L1.budget
 check('counterweights are spare budget turns',
   counterweightsFor(L1, L1.par) === 3 && counterweightsFor(L1, L1.budget) === 0);
 
-// sealed depth systems: defined, unit-tested, proven binding.
-// (a) Counterweight economy: decouple costs 3, neighbours hold,
-//     and one decoupled turn cuts par on Towers I and II.
+// bound depth systems, taught one at a time.
+// (a) Counterweight economy (Tower IV+): decouple costs 3,
+//     neighbours hold, once per attempt, sealed before IV, and
+//     one decoupled turn cuts par on every open tower (above).
 check('decouple price is 3 counterweights', PRICES.decouple === 3);
-r = applyMove(L1, createState(L1, { counterweights: 2 }), 1, 1, { decouple: true });
+const L4 = levelById(4);
+r = applyMove(L1, createState(L1, { counterweights: 9 }), 1, 1, { decouple: true });
+check('decouple sealed before Tower IV',
+  !r.ok && r.reason === 'sealed-weights' && r.state.turns === 0);
+r = applyMove(L4, createState(L4, { counterweights: 2 }), 1, 1, { decouple: true });
 check('decouple refuses without counterweights',
   !r.ok && r.reason === 'not-enough-counterweights' && r.state.turns === 0);
-r = applyMove(L1, createState(L1, { counterweights: 5 }), 1, 1, { decouple: true });
+r = applyMove(L4, createState(L4, { counterweights: 5 }), 1, 1, { decouple: true });
 check('decoupled turn moves only its tier',
-  r.ok && r.state.offsets.join(',') === '1,3,4' && r.state.counterweights === 2,
+  r.ok && r.state.offsets.join(',') === '2,2,4' && r.state.counterweights === 2
+  && r.state.spent === 3 && r.state.decoupledUsed === true,
   r.state.offsets.join(','));
+const r2 = applyMove(L4, r.state, 0, 1, { decouple: true });
+check('second freed turn refused by name',
+  !r2.ok && r2.reason === 'decouple-spent' && r2.state.turns === 1);
+check('undo refunds the spend', (() => {
+  const u = undo(r.state);
+  return u.ok && u.state.counterweights === 5 && u.state.spent === 0
+    && u.state.decoupledUsed === false;
+})());
+check('banking is net of spend',
+  counterweightsFor(L4, 4, 3) === 1 && counterweightsFor(L4, 4, 0) === 4);
 check('decouple event named', r.events.decoupled === true && r.state.lastEvent === 'decoupled');
-for (const id of [1, 2]) {
-  const l = levelById(id);
-  check(`tower ${id} economy binds (decouple cuts par)`,
-    solve(l, { decoupleOnce: true }).par < l.par, solve(l, { decoupleOnce: true }).par);
+for (const l of LEVELS.filter((x) => x.weightsOpen)) {
+  const end = walk(l, solve(l, { decoupleOnce: true }).path);
+  check(`tower ${l.id} decoupled solver path rings under par`,
+    end.status === 'won' && end.turns < l.par && end.spent === PRICES.decouple);
 }
-// (b) Chime schedule: every 3rd turn the top tier slips +1; the
-//     schedule raises Tower I par 4 -> 8, so it truly binds.
+// (b) Chime schedule (Tower VII+): every Nth turn the top tier
+//     slips +1 after the player's turn, telegraphed by chimeIn.
+//     Ignoring it leaves the pure line unaligned on every
+//     chime tower; on VIII/IX it raises par outright.
 const chimeLevel = { ...L1, chimeEvery: 3 };
 s = createState(chimeLevel);
 s = applyMove(chimeLevel, s, 0, 1).state;
@@ -132,8 +159,8 @@ check('chime slip moves the top tier one extra notch',
 check('chime schedule binds (par rises)', solve(chimeLevel).par > L1.par, solve(chimeLevel).par);
 const chimeEnd = walk({ ...chimeLevel, budget: 99 }, solve(chimeLevel).path);
 check('chime solver path still rings true', chimeEnd.status === 'won');
-// (c) Worn tooth: the named tier cannot turn counter-clockwise;
-//     a worn middle tooth raises Tower II par 6 -> 10.
+// (c) Worn tooth (Tower X+): the named tier cannot turn
+//     counter-clockwise; ignoring it fails on every worn tower.
 const L2 = levelById(2);
 const wornLevel = { ...L2, wornTier: 1 };
 r = applyMove(wornLevel, createState(wornLevel), 1, -1);
@@ -146,6 +173,32 @@ check('other tiers still turn back', r.ok);
 check('worn tooth binds (par rises)', solve(wornLevel).par > L2.par, solve(wornLevel).par);
 check('worn solver path rings true',
   walk({ ...wornLevel, budget: 99 }, solve(wornLevel).path).status === 'won');
+
+// bound-rule binding, tower by tower: the pure-core solver line
+// (systems stripped) must NOT ring a chime/worn tower true, and
+// stripping a system must not raise par.
+for (const l of LEVELS) {
+  if (!l.chimeEvery && l.wornTier === null) continue;
+  const pure = { ...l, chimeEvery: null, wornTier: null, budget: 99 };
+  const purePath = solve(pure).path;
+  const ignored = walk({ ...l, budget: 99 }, purePath);
+  check(`tower ${l.id} ignoring its systems fails`,
+    ignored.status !== 'won', ignored.offsets.join(','));
+  check(`tower ${l.id} bound par >= pure par`, l.par >= solve(pure).par);
+}
+check('chime raises par on VIII and IX',
+  levelById(8).par > solve({ ...levelById(8), chimeEvery: null }).par
+  && levelById(9).par > solve({ ...levelById(9), chimeEvery: null }).par);
+check('worn tooth raises par on X and XII',
+  levelById(10).par > solve({ ...levelById(10), wornTier: null }).par
+  && levelById(12).par > solve({ ...levelById(12), wornTier: null }).par);
+check('chime countdown telegraphs',
+  chimeIn(levelById(7), 0) === 5 && chimeIn(levelById(7), 4) === 1
+  && chimeIn(levelById(7), 5) === 5 && chimeIn(levelById(1), 0) === null);
+check('chime frequencies escalate 5/4/3',
+  [7, 8, 9].map((id) => levelById(id).chimeEvery).join('/') === '5/4/3');
+check('worn tiers rotate middle/bottom/top across X-XII',
+  [10, 11, 12].map((id) => levelById(id).wornTier).join('/') === '1/0/2');
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

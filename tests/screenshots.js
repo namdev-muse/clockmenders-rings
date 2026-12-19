@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.3.0 — capture menu + active-play
+// The Clockmender's Rings v0.4.0 — capture menu + active-play
 // shots into docs/screenshots/ for README + eye inspection,
 // including a motion sequence (approach -> turn -> aftermath).
 import { launchGame } from './browser-harness.js';

@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.3.0 — bot gates: seeded random-move
+// The Clockmender's Rings v0.4.0 — bot gates: seeded random-move
 // (<=2% of 500 per tower within budget), random-click (0/500),
 // no-input and always-same-tier/direction bots must all fail; the
 // solver line must ring true at par. One-strategy play never
@@ -40,21 +40,28 @@ function runBot(level, choose) {
 }
 
 // Exact probability that uniform random moves ring true within
-// budget, by DP over offset states.
+// budget attempts, by DP over (offsets, turns spent) — worn-tooth
+// denials are free self-loops that consume an attempt but no
+// turn, and the chime phase follows turns actually spent.
 function exactRandomWinProb(level) {
-  let cur = new Map([[level.scramble.join(','), 1]]);
+  let cur = new Map([[level.scramble.join(',') + '|0', 1]]);
   let win = 0;
   for (let step = 0; step < level.budget; step++) {
     const next = new Map();
     for (const [k, p] of cur) {
-      const offsets = k.split(',').map(Number);
-      const fake = { ...createState(level), offsets, turns: step };
+      const [off, turns] = k.split('|');
+      const fake = {
+        ...createState(level),
+        offsets: off.split(',').map(Number), turns: Number(turns),
+      };
       for (const m of MOVES) {
         const r = applyMove(level, fake, m.tier, m.dir);
         const q = p / MOVES.length;
-        if (r.state.status === 'won') win += q;
+        if (r.ok && r.state.status === 'won') win += q;
         else {
-          const nk = r.state.offsets.join(',');
+          const nk = r.ok
+            ? r.state.offsets.join(',') + '|' + r.state.turns
+            : k;
           next.set(nk, (next.get(nk) || 0) + q);
         }
       }
@@ -93,6 +100,21 @@ for (const level of LEVELS) {
   for (const m of sol.path) s = applyMove(level, s, m.tier, m.dir).state;
   check(`tower ${level.id} solver line rings at par ${level.par}`,
     s.status === 'won' && s.turns === level.par);
+  // one-strategy + a freed first turn still never rings: the
+  // purchase alone is not a strategy.
+  if (level.weightsOpen) {
+    for (const m of MOVES) {
+      let d = createState(level, { counterweights: 99 });
+      const first = applyMove(level, d, m.tier, m.dir, { decouple: true });
+      if (first.ok) d = first.state;
+      for (let i = 1; i < level.budget && d.status === 'playing'; i++) {
+        const r = applyMove(level, d, m.tier, m.dir);
+        if (r.ok) d = r.state;
+      }
+      check(`tower ${level.id} always tier ${m.tier + 1} dir ${m.dir > 0 ? 'CW' : 'CCW'} + freed turn fails`,
+        d.status !== 'won');
+    }
+  }
 }
 console.log(`bot: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

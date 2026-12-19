@@ -1,6 +1,7 @@
-// The Clockmender's Rings v0.3.0 — headless render check: menu
-// over the live dusk plaza, sealed ledger chips answer by name,
-// solver lines ring Towers I–XII true at par through public
+// The Clockmender's Rings v0.4.0 — headless render check: menu
+// over the live dusk plaza, ledger chips unseal one system at a
+// time (counterweights IV, chime VII, worn tooth X), solver
+// lines ring Towers I–XII true at bound par through public
 // keyboard inputs, counterweights bank once, over-budget banner
 // + named denial, undo/restart/pause, size-sweep screenshots,
 // no console errors. Run: node tests/render-check.js
@@ -24,7 +25,7 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Clockmender\'s Rings',
     (await page.locator('#screen-menu h1').innerText()).includes('Clockmender'));
-  check('hook reports v0.3.0', await page.evaluate(() => window.__rings.version) === '0.3.0');
+  check('hook reports v0.4.0', await page.evaluate(() => window.__rings.version) === '0.4.0');
   check('twelve tower cards', await page.locator('.level-card').count() === 12);
   check('three district headings', await page.locator('.district-label').count() === 3);
   check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
@@ -139,9 +140,17 @@ try {
   await jsClick('#btn-next');
   await waitIdle();
   check('tower 4 starts', (await state()).level === 4);
-  check('tower 4 scramble', (await state()).offsets.join(',') === '3,1,4');
+  check('tower 4 scramble', (await state()).offsets.join(',') === '2,1,4');
+  check('counterweight page opens at IV',
+    (await page.locator('#chip-weights').innerText()).includes('Free one turn'));
+  check('chime still sealed at IV',
+    (await page.locator('#chip-chime').innerText()).includes('?'));
+  await page.keyboard.press('q');
+  check('Q arms the freed turn', (await state()).decoupleArmed === true);
+  await page.keyboard.press('q');
+  check('Q stands it down', (await state()).decoupleArmed === false);
   await game.shot(path.join(SHOTS, 'tower4-1280x720.png'));
-  await pressKeys(['a', '2', '2', 'd', 'd']); // par-5 solver line
+  await pressKeys(['a', '2', '3', '3', '3']); // par-5 solver line
   check('tower 4 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
 
@@ -173,57 +182,70 @@ try {
   check('tower 7 scramble', (await state()).offsets.join(',') === '2,3,5');
   check('verdigris district live', (await state()).district === 'The Verdigris Quarter',
     (await state()).district);
+  check('chime chip counts down from 5',
+    (await page.locator('#chip-chime').innerText()).includes('Chime in 5'));
   await game.shot(path.join(SHOTS, 'tower7-1280x720.png'));
-  await pressKeys(['1', '1', 's', 's', 'd']); // par-5 solver line
+  await pressKeys(['1', '1', '1', 's']); // slip lands on the next turn
+  check('chime telegraphed before it bites', (await state()).chimeIn === 1
+    && (await page.locator('#chip-chime').innerText()).includes('next turn'));
+  await pressKeys(['d']); // par-5 bound line, slip included
   check('tower 7 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
 
   await jsClick('#btn-next');
   await waitIdle();
   check('tower 8 starts', (await state()).level === 8);
-  check('tower 8 scramble', (await state()).offsets.join(',') === '2,0,3');
+  check('tower 8 scramble', (await state()).offsets.join(',') === '4,0,2');
   await game.shot(path.join(SHOTS, 'tower8-1280x720.png'));
-  await pressKeys(['1', '1', '1', 's', '3', '3']); // par-6 solver line
+  await pressKeys(['1', '1', '1', '2', 'd', 'd']); // par-6 bound line (chime 4)
   check('tower 8 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
 
   await jsClick('#btn-next');
   await waitIdle();
   check('tower 9 starts', (await state()).level === 9);
-  check('tower 9 scramble', (await state()).offsets.join(',') === '0,5,3');
+  check('tower 9 scramble', (await state()).offsets.join(',') === '1,3,4');
   await game.shot(path.join(SHOTS, 'tower9-1280x720.png'));
-  await pressKeys(['1', '1', '2', '2', 'd']); // par-5 solver line
-  check('tower 9 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
+  await pressKeys(['1', '1', '1', 's', 's', 'd', 'd']); // par-7 bound line (chime 3)
+  check('tower 9 rung at par', (await state()).status === 'won' && (await state()).turns === 7);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
 
   // Towers X–XII (M3): the Lantern Steps, deep night.
   await jsClick('#btn-next');
   await waitIdle();
   check('tower 10 starts', (await state()).level === 10);
-  check('tower 10 scramble', (await state()).offsets.join(',') === '3,0,5');
+  check('tower 10 scramble', (await state()).offsets.join(',') === '5,2,3');
+  check('worn chip names the middle tier',
+    (await page.locator('#chip-worn').innerText()).includes('middle'));
+  await page.keyboard.press('s'); // middle CCW: worn tooth refuses
+  check('worn denial names itself live',
+    (await page.locator('#toast-text').innerText()).includes('worn tooth'));
+  check('worn denial spent no turn', (await state()).turns === 0);
   check('lantern district live', (await state()).district === 'The Lantern Steps',
     (await state()).district);
   await game.shot(path.join(SHOTS, 'tower10-1280x720.png'));
-  await pressKeys(['a', '2', '2', '3', '3', '3']); // par-6 solver line
+  await pressKeys(['a', '2', '2', '2', '2', '3']); // par-6 bound line (worn middle)
   check('tower 10 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
 
   await jsClick('#btn-next');
   await waitIdle();
   check('tower 11 starts', (await state()).level === 11);
-  check('tower 11 scramble', (await state()).offsets.join(',') === '5,3,2');
+  check('tower 11 scramble', (await state()).offsets.join(',') === '3,0,1');
   await game.shot(path.join(SHOTS, 'tower11-1280x720.png'));
-  await pressKeys(['a', 's', 's', '3', '3']); // par-5 solver line
-  check('tower 11 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
+  await pressKeys(['1', '1', 's', '3', '3', '3']); // par-6 bound line (worn bottom + chime 4)
+  check('tower 11 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
 
   await jsClick('#btn-next');
   await waitIdle();
   check('tower 12 starts', (await state()).level === 12);
-  check('tower 12 scramble', (await state()).offsets.join(',') === '1,4,5');
+  check('tower 12 scramble', (await state()).offsets.join(',') === '4,0,3');
+  await page.keyboard.press('d'); // top CCW: worn tooth refuses
+  check('tower 12 worn denial spent no turn', (await state()).turns === 0);
   await game.shot(path.join(SHOTS, 'tower12-1280x720.png'));
-  await pressKeys(['1', '1', '1', 's', 's', 'd']); // par-6 solver line
-  check('tower 12 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
+  await pressKeys(['a', '2', '2', '2', '3', '3', '3', '3']); // par-8 bound line (worn top + chime 4)
+  check('tower 12 rung at par', (await state()).status === 'won' && (await state()).turns === 8);
   await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
   check('tower 12 rank S', (await page.locator('#complete-rank').innerText()) === 'S');
   check('counterweights banked on all twelve (+36)',
@@ -238,6 +260,23 @@ try {
   check('plaza return opens menu', await page.locator('#screen-menu.open').count() === 1);
   check('menu tally counts twelve rung',
     (await page.locator('#menu-tally').innerText()).includes('12 of 12'));
+
+  // Freed turn live: Tower IV with a full pouch, Q + solver's
+  // decoupled line rings under par and the spend lands.
+  await game.goto('?level=4&unlock=1');
+  const pouchBefore = (await state()).counterweights;
+  await page.keyboard.press('q');
+  await pressKeys(['a']); // freed bottom turn: neighbours hold
+  check('freed turn leaves neighbours still',
+    (await state()).offsets.join(',') === '1,1,4', (await state()).offsets.join(','));
+  check('freed turn spent 3 counterweights',
+    (await state()).counterweights === pouchBefore - 3
+    && (await state()).decoupledUsed === true);
+  await page.keyboard.press('u');
+  await waitIdle();
+  check('undo refunds the freed turn live',
+    (await state()).counterweights === pouchBefore
+    && (await state()).decoupledUsed === false);
 
   await game.goto('?level=1&unlock=1');
   await pressKeys(['1', '1', '1', '1', '1', '1', '1']); // spend the whole budget
