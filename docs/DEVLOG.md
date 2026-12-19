@@ -1,5 +1,38 @@
 # The Clockmender's Rings — devlog
 
+## v0.3.0 — M3 twelve towers, three districts (2026-12-20)
+
+- **Towers VII–XII complete the twelve:** the Verdigris Quarter
+  (Fountain [2,3,5] par 5, Copperdome [2,0,3] par 6, Raincourt
+  [0,5,3] par 5) and the Lantern Steps (Lamplighter [3,0,5]
+  par 6, Ninety Steps [5,3,2] par 5, the Mender's own Tower
+  [1,4,5] par 6). Sawtooth pars now
+  4 / 6 / 5 / 5 / 6 / 6 / 5 / 6 / 5 / 6 / 5 / 6, budget par + 3,
+  solver-certified, bells on distinct spread notches as before.
+  Pure-core par ceiling under the bot gates is 6 — M4's bound
+  depth systems are what raise late towers past it.
+- **Districts relight the plaza.** Old Town keeps slate dusk with
+  barrels and crates; the Verdigris Quarter shifts to
+  copper-green gloaming with market stalls under striped
+  verdigris awnings, planters and a fountain; the Lantern Steps
+  falls to deep night strung with paper lanterns and stone step
+  lanterns. Sky gradient, fog, moonlight, lamp colour, house
+  tints and exposure all move per district; hovering a tower
+  card in the menu relights the plaza behind the parchment, so
+  progression is visible in the world before you climb.
+- **Menu holds twelve cards** in two columns under three
+  district headings, still fitting 1280×720 without scrolling
+  (asserted). The ledger card now names the district you stand
+  in. Fixed the last-tower complete screen duplicating its
+  plaza buttons.
+- **Bot gate honesty fix:** the seeded random-move check is now
+  ≤2% of 500 with the exact DP rate (<1.5%) as the real gate.
+  The old seeded 0/500 was a fluke of the seed structure at
+  Towers I–VI — at a true ~0.7% rate, ~3 wins per 500 is
+  expected, and no par-6 scramble passes 0/500 at Towers
+  VIII/X/XII. Random-click stays 0/500, one-strategy bots fail
+  all twelve, solver lines ring at par through public keys.
+
 ## v0.2.0 — M2 six towers (2026-12-20)
 
 - **Towers IV–VI join the Old Town:** The Coppersmith Tower
