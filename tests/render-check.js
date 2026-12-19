@@ -1,0 +1,152 @@
+// The Clockmender's Rings v0.1.0 — headless render check: menu
+// over the live dusk plaza, sealed ledger chips answer by name,
+// solver lines ring Towers I–III true at par through public
+// keyboard inputs, counterweights bank once, over-budget banner
+// + named denial, undo/restart/pause, size-sweep screenshots,
+// no console errors. Run: node tests/render-check.js
+import { launchGame, makeChecker } from './browser-harness.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SHOTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../docs/screenshots');
+const { check, summary } = makeChecker('render-check');
+const game = await launchGame({ width: 1280, height: 720 });
+const { page } = game;
+const waitIdle = () => page.waitForFunction(
+  () => window.__rings && !window.__rings.animating(), null, { timeout: 20000 });
+const jsClick = (sel) => page.evaluate((q) => document.querySelector(q).click(), sel);
+const state = () => page.evaluate(() => window.__rings.state());
+async function pressKeys(keys) {
+  for (const k of keys) { await page.keyboard.press(k); await waitIdle(); }
+}
+try {
+  await game.goto();
+  check('menu renders', await page.locator('#screen-menu.open').count() === 1);
+  check('title is The Clockmender\'s Rings',
+    (await page.locator('#screen-menu h1').innerText()).includes('Clockmender'));
+  check('hook reports v0.1.0', await page.evaluate(() => window.__rings.version) === '0.1.0');
+  check('three tower cards', await page.locator('.level-card').count() === 3);
+  check('one district heading', await page.locator('.district-label').count() === 1);
+  check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
+    const p = document.querySelector('.menu-panel');
+    const b = p.getBoundingClientRect();
+    return b.top >= 0 && b.bottom <= 720 && p.scrollHeight <= p.clientHeight + 2;
+  }));
+  check('canvas present', await page.locator('#canvas-wrap canvas').count() === 1);
+  await page.waitForTimeout(800);
+  await game.shot(path.join(SHOTS, 'menu-1280x720.png'));
+
+  await jsClick('#btn-how');
+  check('how screen opens', await page.locator('#screen-how.open').count() === 1);
+  await jsClick('#btn-how-back');
+  await jsClick('#btn-settings');
+  check('settings screen opens', await page.locator('#screen-settings.open').count() === 1);
+  check('accessibility toggles present',
+    await page.locator('#set-shake').count() === 1
+    && await page.locator('#set-flash').count() === 1
+    && await page.locator('#set-volume').count() === 1);
+  await jsClick('#btn-settings-back');
+
+  // Tower I via deep link: sealed chip, hover, then solver line.
+  await game.goto('?level=1&unlock=1');
+  check('deep link starts tower 1', (await state()).level === 1 && (await state()).mode === 'play');
+  check('HUD visible', await page.locator('#hud:not(.hidden)').count() === 1);
+  check('scramble offsets live', (await state()).offsets.join(',') === '1,2,4');
+  check('budget pips match budget',
+    await page.locator('#budget-pips .pip').count() === (await state()).budget);
+  await jsClick('#chip-chime');
+  // swiftshader frame rate makes the 0.18s fade land late; wait
+  // for it rather than reading opacity on a fixed delay
+  const toastShown = await page.waitForFunction(() =>
+    parseFloat(getComputedStyle(document.querySelector('#toast')).opacity) > 0.9,
+    null, { timeout: 8000 }).then(() => true).catch(() => false);
+  check('toast visibly shown', toastShown);
+  check('sealed chime chip answers by name',
+    (await page.locator('#toast-text').innerText()).includes('Chime schedule'));
+  await jsClick('#chip-weights');
+  check('sealed counterweight chip answers by name',
+    (await page.locator('#toast-text').innerText()).includes('Counterweights'));
+  await page.hover('.tier-btn[data-tier="1"]');
+  check('hover highlights middle tier', (await state()).hoveredTier === 1);
+  await pressKeys(['2']); // middle clockwise: offsets 0,3,3
+  check('geared coupling live', (await state()).offsets.join(',') === '0,3,3',
+    (await state()).offsets.join(','));
+  check('one bell aligned', (await state()).aligned === 1);
+  await game.shot(path.join(SHOTS, 'gameplay-1280x720.png'));
+  await pressKeys(['3', '3', '3']); // rest of the par-4 solver line
+  check('tower 1 rung at par', (await state()).status === 'won' && (await state()).turns === 4);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+  check('complete screen rank S', (await page.locator('#complete-rank').innerText()) === 'S');
+  check('counterweights banked (spare 3)', (await state()).counterweights === 3,
+    (await state()).counterweights);
+  await game.shot(path.join(SHOTS, 'complete-1280x720.png'));
+  await pressKeys(['1']); // denial behind the complete screen is fine either way
+  check('won tower stays won', (await state()).status === 'won');
+
+  // Tower II: restart free, undo, pause denial, solver line.
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('next tower starts', (await state()).level === 2);
+  check('tower 2 scramble', (await state()).offsets.join(',') === '3,0,2');
+  await pressKeys(['1', '1']);
+  await page.keyboard.press('u');
+  await waitIdle();
+  check('undo takes back one turn', (await state()).turns === 1);
+  await page.keyboard.press('Backspace');
+  await waitIdle();
+  check('restart resets free', (await state()).turns === 0
+    && (await state()).offsets.join(',') === '3,0,2');
+  await page.keyboard.press('p');
+  check('pause opens', await page.locator('#screen-pause.open').count() === 1);
+  await page.keyboard.press('1');
+  check('paused turn denied by name',
+    (await page.locator('#toast-text').innerText()).includes('gears rest'));
+  check('paused denial spent no turn', (await state()).turns === 0);
+  await jsClick('#btn-resume');
+  await game.shot(path.join(SHOTS, 'tower2-1280x720.png'));
+  await pressKeys(['1', '1', 's', '3', '3', '3']); // par-6 solver line
+  check('tower 2 rung at par', (await state()).status === 'won' && (await state()).turns === 6);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+  check('tower 2 rank S', (await page.locator('#complete-rank').innerText()) === 'S');
+  check('counterweights banked again (+3)', (await state()).counterweights === 6,
+    (await state()).counterweights);
+
+  // Tower III solver line, then over-budget failure state.
+  await jsClick('#btn-next');
+  await waitIdle();
+  check('tower 3 starts', (await state()).level === 3);
+  await pressKeys(['a', 'a']);
+  await game.shot(path.join(SHOTS, 'tower3-1280x720.png'));
+  await pressKeys(['2', '2', 'd']); // rest of the par-5 solver line
+  check('tower 3 rung at par', (await state()).status === 'won' && (await state()).turns === 5);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+
+  await game.goto('?level=1&unlock=1');
+  await pressKeys(['1', '1', '1', '1', '1', '1', '1']); // spend the whole budget
+  check('over-budget state reached', (await state()).status === 'over');
+  check('over banner shows', await page.locator('#over-banner:not(.hidden)').count() === 1);
+  await game.shot(path.join(SHOTS, 'over-1280x720.png'));
+  await page.keyboard.press('1');
+  check('budget denial names itself',
+    (await page.locator('#toast-text').innerText()).includes('turns are spent'));
+  await jsClick('#btn-over-undo');
+  await waitIdle();
+  check('undo rescues the over tower', (await state()).status === 'playing');
+
+  // Size sweep.
+  for (const [w, h, name] of [[2560, 1080, 'gameplay-2560x1080.png'], [1080, 2340, 'gameplay-1080x2340.png']]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(700);
+    await game.shot(path.join(SHOTS, name));
+    check(`size sweep ${w}x${h} canvas`, await page.locator('#canvas-wrap canvas').count() === 1);
+    check(`size sweep ${w}x${h} tier bar on screen`, await page.evaluate(() => {
+      const b = document.querySelector('#tier-bar').getBoundingClientRect();
+      return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+    }));
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  check('no console errors', game.errors.length === 0, game.errors.join(' | '));
+} finally {
+  await game.close();
+}
+process.exit(summary() ? 1 : 0);
