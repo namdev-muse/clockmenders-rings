@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.1.0 — 3D clock-tower ring-alignment
+// The Clockmender's Rings v0.2.0 — 3D clock-tower ring-alignment
 // puzzle (Three.js 0.160.0, pinned CDN import map, no build step).
 // Turn a geared stone tier one notch; its neighbours gear back.
 // Bring every brass bell under the pointer arch within budget.
@@ -26,7 +26,7 @@ try {
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
 const $ = (id) => document.getElementById(id);
-const ROMAN = ['I', 'II', 'III'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const TIER_NAMES = ['bottom', 'middle', 'top'];
 
 // ---------------- audio (WebAudio synth, no assets) ----------------

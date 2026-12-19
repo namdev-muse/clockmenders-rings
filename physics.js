@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.1.0 — pure deterministic simulation.
+// The Clockmender's Rings v0.2.0 — pure deterministic simulation.
 // No DOM, no Three.js, no Math.random. A 3D clock-tower
 // ring-alignment puzzle: three stone tiers, each with one brass
 // bell window, geared together. Turn a tier one notch (60°) and
@@ -19,7 +19,7 @@
 // A level opts in via `chimeEvery` / `wornTier`; the M1 towers
 // carry neither, so M1 play is the pure geared core.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 export const NOTCHES = 6;          // 60° per notch
 export const TIERS = 3;            // bottom, middle, top
 export const PRICES = { decouple: 3 };
@@ -28,7 +28,9 @@ export const PRICES = { decouple: 3 };
 // formula): the exact BFS below finds the fewest-turn solution.
 // budget = par + 3; spare budget turns bank as counterweights.
 // Scrambles are bell offsets in notches clockwise from the
-// pointer, bottom-to-top. Sawtooth: teach 4, spike 6, rest 5.
+// pointer, bottom-to-top. Sawtooth: teach 4, spike 6, rest 5,
+// rest 5, spike 6, spike held 6 — bells start on distinct
+// notches spread around the tower, never clustered.
 export const LEVELS = [
   {
     id: 1, name: 'The Market Tower', district: 'The Old Town',
@@ -47,6 +49,24 @@ export const LEVELS = [
     scramble: [4, 1, 3], par: 5, budget: 8,
     chimeEvery: null, wornTier: null,
     hint: 'Fewer turns than the Verdigris Tower, but no bell starts home. Count the gearing before you spend a turn.',
+  },
+  {
+    id: 4, name: 'The Coppersmith Tower', district: 'The Old Town',
+    scramble: [3, 1, 4], par: 5, budget: 8,
+    chimeEvery: null, wornTier: null,
+    hint: 'The bottom bell faces clean away from the pointer. End tiers disturb only the middle — use them to set it.',
+  },
+  {
+    id: 5, name: 'The Guildhall Tower', district: 'The Old Town',
+    scramble: [5, 4, 1], par: 6, budget: 9,
+    chimeEvery: null, wornTier: null,
+    hint: 'Every bell stands a notch or two from home, yet par is six. The gearing tax is real — count net turns, not distance.',
+  },
+  {
+    id: 6, name: 'The Watch Tower', district: 'The Old Town',
+    scramble: [5, 0, 3], par: 6, budget: 9,
+    chimeEvery: null, wornTier: null,
+    hint: 'The middle bell rings true and the top faces away. Whoever steals the middle must be made to give it back.',
   },
 ];
 

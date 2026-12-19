@@ -34,13 +34,21 @@ true at dusk.
 There is no oracle: the pointer and the bells are shown, never the
 turn sequence. Hovering a tier shows only which way it would turn.
 
-## The towers (v0.1.0)
+## The towers (v0.2.0)
 
-Three towers in the Old Town, sawtooth pars 4 / 6 / 5:
+Six towers in the Old Town, sawtooth pars 4 / 6 / 5 / 5 / 6 / 6.
+Every tower's bells start on distinct notches spread around the
+stone, never clustered on one face:
 
 1. **The Market Tower** — learn the gearing.
 2. **The Verdigris Tower** — the middle bell starts true; keep it.
 3. **The Dusk Tower** — fewer turns, but no bell starts home.
+4. **The Coppersmith Tower** — the bottom bell faces clean away;
+   end tiers disturb only the middle.
+5. **The Guildhall Tower** — every bell near home, yet par is
+   six. Count net turns, not distance.
+6. **The Watch Tower** — the middle rings true, the top faces
+   away; whoever steals the middle must give it back.
 
 More towers, districts and the sealed depth systems (counterweight
 decoupling, chime schedules, worn teeth) arrive in later milestones.
