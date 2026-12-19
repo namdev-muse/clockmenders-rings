@@ -43,7 +43,7 @@ true at dusk.
 There is no oracle: the pointer and the bells are shown, never the
 turn sequence. Hovering a tier shows only which way it would turn.
 
-## The towers (v0.4.1)
+## The towers (v0.5.0)
 
 Twelve towers across three districts, bound pars
 4 / 6 / 5 / 5 / 6 / 6 / 5 / 6 / 7 / 6 / 6 / 8 — certified by the
@@ -101,8 +101,10 @@ stone step lanterns:
   chime schedules, worn teeth — with binding proven in tests
   (ignoring a system fails; a purchase cuts par).
 - Procedural canvas textures (stone courses, cobbles, verdigris
-  shingles, wood), ACES tone mapping, shadows, WebAudio synth
-  (gear ratchets, bell partials) — no asset files.
+  shingles, wood, timber-framed plaster, bell-window glow), ACES
+  tone mapping, shadows, sunset rim + lantern points, drifting
+  clouds, chimney smoke and plaza motes, WebAudio synth (gear
+  ratchets, bell partials) — no asset files.
 - Progress, ranks, counterweights and settings in `localStorage`.
 - Deep links for playtests: `?level=N&unlock=1`.
 
