@@ -1,5 +1,30 @@
 # The Clockmender's Rings — devlog
 
+## v0.4.0 — M4 depth systems bound (2026-12-20)
+
+- **The ledger unseals one system at a time.** Counterweights
+  open at Tower IV: spend 3 (Q, the ledger chip, or the tier-bar
+  button) to free one turn from the gearing — neighbours hold
+  still, once per tower, undo/restart refund the spend, and
+  banking is net of spend so a freed turn never farms fresh
+  counterweights. The chime arrives in the Verdigris Quarter
+  (every 5th, then 4th, then 3rd turn the top tier slips one
+  notch clockwise after your turn), counted down in the ledger
+  with the top pointer tick flaring before it bites. Worn teeth
+  land on the Lantern Steps: a named tier (middle, then bottom,
+  then top) refuses counter-clockwise turns by name, its chipped
+  tooth marked in rust on the gear ring and its tier-bar button
+  hatched brick-red. XI and XII combine worn + chime.
+- **Bound pars 4/6/5/5/6/6/5/6/7/6/6/8**, solver-certified
+  under the bound rules; scrambles for IV/VIII/IX/X/XI/XII were
+  re-chosen so the systems truly bind: the pure-core line leaves
+  every chime/worn tower unaligned, chime raises par on VIII/IX,
+  worn raises par on X/XII, and one freed turn cuts par on every
+  tower where the page is open. Bot gates hold under bound rules
+  (exact random rate <1.5% with worn denials modelled as free
+  self-loops; one-strategy bots fail even with a freed first
+  turn). Menu cards carry system tags (⚙ / ♪N / worn tier).
+
 ## v0.3.0 — M3 twelve towers, three districts (2026-12-20)
 
 - **Towers VII–XII complete the twelve:** the Verdigris Quarter
