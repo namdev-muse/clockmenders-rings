@@ -6,7 +6,7 @@
 <title>The Clockmender's Rings — a clock-tower ring-alignment puzzle</title>
 <meta name="description" content="The Clockmender's Rings: a 3D clock-tower puzzle. Turn the geared stone tiers one notch at a time and bring every brass bell under the pointer arch before your turns run out.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.4.1">
 <script type="importmap">
 {
   "imports": {
@@ -50,15 +50,15 @@
     <span class="bar-glyph" aria-hidden="true">⚙</span><span id="decouple-label">Sealed</span>
   </button>
   <div class="tier-group" data-tier="0">
-    <button class="turn-btn ccw" data-tier="0" data-dir="-1" type="button" aria-label="Turn bottom tier counter-clockwise (A)">⟲</button>
+    <button class="turn-btn ccw" data-tier="0" data-dir="-1" type="button" aria-label="Turn bottom tier counter-clockwise (A)">CCW</button>
     <button class="tier-btn" data-tier="0" data-dir="1" type="button" aria-label="Turn bottom tier clockwise (1)">I · Bottom <kbd>1</kbd></button>
   </div>
   <div class="tier-group" data-tier="1">
-    <button class="turn-btn ccw" data-tier="1" data-dir="-1" type="button" aria-label="Turn middle tier counter-clockwise (S)">⟲</button>
+    <button class="turn-btn ccw" data-tier="1" data-dir="-1" type="button" aria-label="Turn middle tier counter-clockwise (S)">CCW</button>
     <button class="tier-btn" data-tier="1" data-dir="1" type="button" aria-label="Turn middle tier clockwise (2)">II · Middle <kbd>2</kbd></button>
   </div>
   <div class="tier-group" data-tier="2">
-    <button class="turn-btn ccw" data-tier="2" data-dir="-1" type="button" aria-label="Turn top tier counter-clockwise (D)">⟲</button>
+    <button class="turn-btn ccw" data-tier="2" data-dir="-1" type="button" aria-label="Turn top tier counter-clockwise (D)">CCW</button>
     <button class="tier-btn" data-tier="2" data-dir="1" type="button" aria-label="Turn top tier clockwise (3)">III · Top <kbd>3</kbd></button>
   </div>
   <button id="btn-undo" class="bar-btn" type="button" aria-label="Undo one turn">
@@ -66,7 +66,7 @@
   </button>
 </div>
 
-<p id="controls-line" class="hidden">Click a tier (or 1/2/3) to turn it clockwise · A/S/D or Shift-click turns back · neighbours gear the other way · Q frees one turn (3 counterweights, Tower IV+) · ⌫ restart · U undo · P pause · M mute</p>
+<p id="controls-line" class="hidden">Click a tier (or 1/2/3) to turn it clockwise · A/S/D or Shift-click turns back · neighbours gear the other way · Q frees one turn (3 counterweights, Tower IV+) · Backspace restart · U undo · P pause · M mute</p>
 <div id="toast" class="toast" aria-hidden="true"><span id="toast-text"></span></div>
 
 <div id="over-banner" class="hidden" role="alert">
@@ -104,7 +104,7 @@
       <li><strong>Counterweights (Tower IV).</strong> Spare budget turns bank as counterweights when a tower first rings true. Spend 3 — press <kbd>Q</kbd> or the ledger chip — to free one turn from the gearing: its neighbours hold still. Once per tower; undo and restart refund the spend.</li>
       <li><strong>Chime schedule (Tower VII).</strong> On marked towers, every Nth turn the top tier slips one extra notch clockwise, after your turn. The ledger counts it down and the top tick flares before it bites.</li>
       <li><strong>Worn tooth (Tower X).</strong> One named tier cannot turn counter-clockwise — its chipped tooth is marked in rust. Send it the long way round, or free a turn.</li>
-      <li><strong>Cheap failure.</strong> <kbd>⌫</kbd> winds the tower back free, <kbd>U</kbd> undoes one turn, <kbd>P</kbd> pauses, <kbd>M</kbd> mutes. Running out of turns costs nothing but pride.</li>
+      <li><strong>Cheap failure.</strong> <kbd>Backspace</kbd> winds the tower back free, <kbd>U</kbd> undoes one turn, <kbd>P</kbd> pauses, <kbd>M</kbd> mutes. Running out of turns costs nothing but pride.</li>
     </ul>
     <button id="btn-how-back" class="primary" type="button">Back to the plaza</button>
   </div>
@@ -151,6 +151,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=0.4.0"></script>
+<script type="module" src="game.js?v=0.4.1"></script>
 </body>
 </html>

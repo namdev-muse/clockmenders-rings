@@ -1,4 +1,4 @@
-/* The Clockmender's Rings v0.4.0 — brass plaque + ink on
+/* The Clockmender's Rings v0.4.1 — brass plaque + ink on
    parchment over a dusk slate-blue plaza. Serif display type,
    verdigris and warm window amber accents. Zero neon. */
 :root {
@@ -272,7 +272,7 @@ button:focus-visible { outline: 3px solid var(--verdigris); outline-offset: 2px;
 }
 .tier-btn { padding: 11px 16px; font-size: 16.5px; white-space: nowrap; }
 .turn-btn {
-  padding: 11px 12px; font-size: 19px; color: var(--verdigris);
+  padding: 11px 10px; font-size: 13px; letter-spacing: 0.08em; color: var(--verdigris);
   border-right: 1.5px solid rgba(122, 92, 38, 0.55);
 }
 .tier-btn:hover, .turn-btn:hover, .bar-btn:hover { filter: brightness(1.08); }

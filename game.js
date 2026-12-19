@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.4.0 — 3D clock-tower ring-alignment
+// The Clockmender's Rings v0.4.1 — 3D clock-tower ring-alignment
 // puzzle (Three.js 0.160.0, pinned CDN import map, no build step).
 // Turn a geared stone tier one notch; its neighbours gear back.
 // Bring every brass bell under the pointer arch within budget.
@@ -1118,8 +1118,8 @@ function updateLedgerChips() {
   } else if (level.chimeEvery) {
     const n = chimeIn(level, state.turns);
     c.textContent = n === 1
-      ? '♪ Chime on your next turn — top slips ↻'
-      : `♪ Chime in ${n} turns · top slips ↻`;
+      ? '♪ Chime on your next turn — top slips clockwise'
+      : `♪ Chime in ${n} turns · top slips clockwise`;
     c.className = 'chip open' + (n === 1 ? ' urgent' : '');
   } else {
     c.textContent = '♪ No chime on this tower';
@@ -1129,10 +1129,10 @@ function updateLedgerChips() {
     t.textContent = '? Worn tooth';
     t.className = 'chip sealed';
   } else if (level.wornTier !== null) {
-    t.textContent = `✕ Worn tooth · ${TIER_NAMES[level.wornTier]} tier turns ↻ only`;
+    t.textContent = `Worn tooth · ${TIER_NAMES[level.wornTier]} tier clockwise only`;
     t.className = 'chip open worn-chip';
   } else {
-    t.textContent = '✕ No worn tooth here';
+    t.textContent = 'No worn tooth here';
     t.className = 'chip open quiet';
   }
   $('ledger-note').textContent = !level.weightsOpen
@@ -1209,7 +1209,7 @@ function goMenu() {
 
 const DENIALS = {
   'already-rung': 'The bells already ring true.',
-  'budget-spent': 'The turns are spent — undo (U) or wind it back (⌫).',
+  'budget-spent': 'The turns are spent — undo (U) or wind it back (Backspace).',
   'worn-tooth': 'A worn tooth: this tier will not turn back.',
   'not-enough-counterweights': `Not enough counterweights — freeing a turn costs ${PRICES.decouple}.`,
   'sealed-weights': 'The counterweight page is sealed until Tower IV.',
@@ -1226,7 +1226,7 @@ function tryTurn(tier, dir) {
   const before = alignedCount(state.offsets);
   const result = applyMove(level, state, tier, dir, { decouple: decoupleArmed });
   if (!result.ok) {
-    toast(DENIALS[result.reason] || 'The gears refuse.');
+    toast(DENIALS[result.reason] || 'The gears refuse.', 4200);
     sfx.denial();
     if (save.settings.shake) trauma = Math.max(trauma, 0.14);
     return;

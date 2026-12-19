@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.4.0 — pure deterministic simulation.
+// The Clockmender's Rings v0.4.1 — pure deterministic simulation.
 // No DOM, no Three.js, no Math.random. A 3D clock-tower
 // ring-alignment puzzle: three stone tiers, each with one brass
 // bell window, geared together. Turn a tier one notch (60°) and
@@ -21,7 +21,7 @@
 // I-III are the pure geared core. One decoupled turn per tower
 // attempt: the decision is which turn to free, not how many.
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 export const NOTCHES = 6;          // 60° per notch
 export const TIERS = 3;            // bottom, middle, top
 export const PRICES = { decouple: 3 };
