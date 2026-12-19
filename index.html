@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Clockmender's Rings — a clock-tower ring-alignment puzzle</title>
+<meta name="description" content="The Clockmender's Rings: a 3D clock-tower puzzle. Turn the geared stone tiers one notch at a time and bring every brass bell under the pointer arch before your turns run out.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <div class="hud-plaque">
+    <span id="hud-level">Tower I</span>
+    <span id="hud-turns" title="Turns spent against par">0 turns · par 4</span>
+    <span id="hud-weights" title="Counterweights banked">⚙ <span id="hud-weights-n">0</span></span>
+    <button id="btn-mute-hud" class="plaque-btn" type="button" aria-label="Toggle sound">♪</button>
+    <button id="btn-pause" class="plaque-btn" type="button" aria-label="Pause game">II</button>
+  </div>
+  <div id="budget-pips" aria-hidden="true"></div>
+</div>
+
+<aside id="ledger" class="hidden" aria-label="Clockmender's ledger">
+  <p class="ledger-title">Clockmender's ledger</p>
+  <p id="hint" class="hint"></p>
+  <div class="chip-row">
+    <button id="chip-weights" class="chip" type="button">? Counterweights</button>
+    <button id="chip-chime" class="chip" type="button">? Chime schedule</button>
+    <button id="chip-worn" class="chip" type="button">? Worn tooth</button>
+  </div>
+  <p class="ledger-note">Sealed pages — the guild opens them on later towers.</p>
+</aside>
+
+<div id="tier-bar" class="hidden" aria-label="Turn a tier">
+  <button id="btn-restart" class="bar-btn" type="button" aria-label="Restart the tower">
+    <span class="bar-glyph" aria-hidden="true">↺</span><span>Restart</span>
+  </button>
+  <div class="tier-group" data-tier="0">
+    <button class="turn-btn ccw" data-tier="0" data-dir="-1" type="button" aria-label="Turn bottom tier counter-clockwise (A)">⟲</button>
+    <button class="tier-btn" data-tier="0" data-dir="1" type="button" aria-label="Turn bottom tier clockwise (1)">I · Bottom <kbd>1</kbd></button>
+  </div>
+  <div class="tier-group" data-tier="1">
+    <button class="turn-btn ccw" data-tier="1" data-dir="-1" type="button" aria-label="Turn middle tier counter-clockwise (S)">⟲</button>
+    <button class="tier-btn" data-tier="1" data-dir="1" type="button" aria-label="Turn middle tier clockwise (2)">II · Middle <kbd>2</kbd></button>
+  </div>
+  <div class="tier-group" data-tier="2">
+    <button class="turn-btn ccw" data-tier="2" data-dir="-1" type="button" aria-label="Turn top tier counter-clockwise (D)">⟲</button>
+    <button class="tier-btn" data-tier="2" data-dir="1" type="button" aria-label="Turn top tier clockwise (3)">III · Top <kbd>3</kbd></button>
+  </div>
+  <button id="btn-undo" class="bar-btn" type="button" aria-label="Undo one turn">
+    <span class="bar-glyph" aria-hidden="true">↩</span><span>Undo <kbd>U</kbd></span>
+  </button>
+</div>
+
+<p id="controls-line" class="hidden">Click a tier (or 1/2/3) to turn it clockwise · A/S/D or Shift-click turns back · neighbours gear the other way · ⌫/Backspace restart · U undo · P pause · M mute</p>
+<div id="toast" class="toast" aria-hidden="true"><span id="toast-text"></span></div>
+
+<div id="over-banner" class="hidden" role="alert">
+  <p>The turns are spent and the bells stand unaligned.</p>
+  <div class="banner-row">
+    <button id="btn-over-undo" class="secondary" type="button">Undo a turn</button>
+    <button id="btn-over-restart" class="primary small" type="button">Wind it back</button>
+  </div>
+</div>
+
+<section id="screen-menu" class="screen open" aria-label="Main menu">
+  <div class="parchment menu-panel">
+    <p class="eyebrow">✦ &nbsp;A clock-tower ring-alignment puzzle&nbsp; ✦</p>
+    <h1>The Clockmender's <span>Rings</span></h1>
+    <p class="title-rule" aria-hidden="true">— ⚙ —</p>
+    <p class="lede">Three stone tiers, geared tooth to tooth, each carrying one brass bell. Turn a tier and its neighbours gear back — bring every bell under the pointer arch before your turns run out, and the tower rings true at dusk.</p>
+    <button id="btn-play" class="primary" type="button">Climb the tower</button>
+    <div class="menu-row">
+      <button id="btn-how" class="secondary" type="button">The mender's craft</button>
+      <button id="btn-settings" class="secondary" type="button">Settings</button>
+    </div>
+    <div id="level-cards"></div>
+    <p id="menu-tally" class="tally"></p>
+  </div>
+</section>
+
+<section id="screen-how" class="screen" aria-label="How to play">
+  <div class="parchment panel">
+    <h2>The mender's craft</h2>
+    <ul class="rules">
+      <li><strong>Turn a tier.</strong> Click a stone tier — or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> bottom-to-top — to turn it one notch clockwise. <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> (or Shift-click) turns it back.</li>
+      <li><strong>The gearing bites.</strong> Each neighbouring tier gears one notch the opposite way. The middle tier disturbs both of its neighbours; the end tiers disturb only the middle.</li>
+      <li><strong>Ring true.</strong> Line all three brass bells under the pointer arch within the turn budget. Fewer turns, finer rank — S at par, A near it, B by a whisker.</li>
+      <li><strong>Counterweights.</strong> Spare budget turns bank as counterweights when a tower first rings true. The guild has sealed pages on spending them — later towers will open them.</li>
+      <li><strong>Cheap failure.</strong> <kbd>⌫</kbd> winds the tower back free, <kbd>U</kbd> undoes one turn, <kbd>P</kbd> pauses, <kbd>M</kbd> mutes. Running out of turns costs nothing but pride.</li>
+    </ul>
+    <button id="btn-how-back" class="primary" type="button">Back to the plaza</button>
+  </div>
+</section>
+
+<section id="screen-settings" class="screen" aria-label="Settings">
+  <div class="parchment panel">
+    <h2>Settings</h2>
+    <label class="set-row"><span>Camera shake</span>
+      <input id="set-shake" type="checkbox" checked></label>
+    <label class="set-row"><span>Lantern flicker &amp; flashes</span>
+      <input id="set-flash" type="checkbox" checked></label>
+    <label class="set-row"><span>Sound</span>
+      <input id="set-sound" type="checkbox" checked></label>
+    <label class="set-row"><span>Volume</span>
+      <input id="set-volume" type="range" min="0" max="100" value="80"></label>
+    <button id="btn-settings-back" class="primary" type="button">Back</button>
+  </div>
+</section>
+
+<section id="screen-pause" class="screen" aria-label="Paused">
+  <div class="parchment panel">
+    <h2>The gears rest</h2>
+    <p class="lede">The tower holds its breath at dusk.</p>
+    <button id="btn-resume" class="primary" type="button">Resume mending</button>
+    <div class="menu-row">
+      <button id="btn-pause-restart" class="secondary" type="button">Restart tower</button>
+      <button id="btn-pause-menu" class="secondary" type="button">Leave to plaza</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-complete" class="screen" aria-label="Tower rung true">
+  <div class="parchment panel complete-panel">
+    <p class="eyebrow">✦ &nbsp;The bells ring true&nbsp; ✦</p>
+    <div id="complete-rank" class="rank-seal">S</div>
+    <h2 id="complete-title">The Market Tower</h2>
+    <p id="complete-detail" class="lede"></p>
+    <button id="btn-next" class="primary" type="button">Next tower</button>
+    <div class="menu-row">
+      <button id="btn-replay" class="secondary" type="button">Ring it again</button>
+      <button id="btn-complete-menu" class="secondary" type="button">Leave to plaza</button>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
