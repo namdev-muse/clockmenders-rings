@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.4.1 — bot gates: seeded random-move
+// The Clockmender's Rings v0.5.0 — bot gates: seeded random-move
 // (<=2% of 500 per tower within budget), random-click (0/500),
 // no-input and always-same-tier/direction bots must all fail; the
 // solver line must ring true at par. One-strategy play never
