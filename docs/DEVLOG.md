@@ -1,5 +1,28 @@
 # The Clockmender's Rings — devlog
 
+## v0.2.0 — M2 six towers (2026-12-20)
+
+- **Towers IV–VI join the Old Town:** The Coppersmith Tower
+  (scramble [3,1,4], par 5), The Guildhall Tower ([5,4,1],
+  par 6) and The Watch Tower ([5,0,3], par 6). Sawtooth pars
+  4 / 6 / 5 / 5 / 6 / 6, budget par + 3, all solver-certified.
+  Bells start on distinct notches spread around the tower
+  (widest empty arc at most half the tower), asserted in smoke
+  tests — no clustered faces.
+- **Each new tower teaches one nuance:** end tiers disturb only
+  the middle (IV), the gearing tax makes near-home bells cost
+  six turns (V), and a true middle bell must be stolen and
+  returned (VI). One-line ledger hints, no instruction wall.
+- **Menu ledger goes two-column** so six tower cards fit
+  1280×720 without scrolling, asserted in the render check;
+  roman numerals now run to XII for the districts to come.
+- **Bot gates hold on all six:** seeded random-move and
+  random-click 0/500 per tower, exact random win rate < 1.5%
+  (clockwise-only random play can never ring Towers II–VI),
+  no-input and always-same-tier/direction bots fail, solver
+  lines ring true at par through public keys in the render
+  check.
+
 ## v0.1.0 — M1 core (2026-12-19)
 
 First build, chained from The Dawn Bakery finale as game #55 —
