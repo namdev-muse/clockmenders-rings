@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.2.0 — 3D clock-tower ring-alignment
+// The Clockmender's Rings v0.3.0 — 3D clock-tower ring-alignment
 // puzzle (Three.js 0.160.0, pinned CDN import map, no build step).
 // Turn a geared stone tier one notch; its neighbours gear back.
 // Bring every brass bell under the pointer arch within budget.
@@ -111,7 +111,8 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x2a3448, 34, 92);
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 240);
 
-scene.add(new THREE.HemisphereLight(0x93a7cc, 0x4a3a28, 0.85));
+const hemiLight = new THREE.HemisphereLight(0x93a7cc, 0x4a3a28, 0.85);
+scene.add(hemiLight);
 const moonLight = new THREE.DirectionalLight(0xc3d2f2, 1.9);
 moonLight.position.set(-16, 24, 12);
 moonLight.castShadow = true;
@@ -251,19 +252,25 @@ const windowDarkMat = new THREE.MeshStandardMaterial({
   const skyGeo = new THREE.SphereGeometry(110, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: {},
+    uniforms: {
+      uHorizon: { value: new THREE.Color(0.86, 0.52, 0.28) },
+      uMid: { value: new THREE.Color(0.24, 0.34, 0.46) },
+      uZenith: { value: new THREE.Color(0.07, 0.11, 0.22) },
+    },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec3 vP;
+      uniform vec3 uHorizon; uniform vec3 uMid; uniform vec3 uZenith;
       void main(){
         float t = clamp(normalize(vP).y, -0.12, 1.0);
-        vec3 horizon = vec3(0.86, 0.52, 0.28);
-        vec3 mid = vec3(0.24, 0.34, 0.46);
-        vec3 zenith = vec3(0.07, 0.11, 0.22);
+        vec3 horizon = uHorizon;
+        vec3 mid = uMid;
+        vec3 zenith = uZenith;
         vec3 col = t < 0.22 ? mix(horizon, mid, smoothstep(-0.02, 0.22, t))
                             : mix(mid, zenith, smoothstep(0.22, 0.85, t));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
+  var skyUniforms = skyMat.uniforms;
   scene.add(new THREE.Mesh(skyGeo, skyMat));
 
   const starCount = 650;
@@ -353,21 +360,23 @@ const windowDarkMat = new THREE.MeshStandardMaterial({
     scene.add(house);
   }
 
-  // barrels and crates at the plaza edge
+  // barrels and crates at the plaza edge (Old Town dressing)
+  var oldTownDressing = new THREE.Group();
+  scene.add(oldTownDressing);
   const barrelGeo = new THREE.CylinderGeometry(0.42, 0.38, 0.95, 14);
   [[-6.8, 3.4], [-7.5, 2.6], [7.2, 2.9], [6.6, -4.6], [-6.4, -4.2]].forEach(([x, z], i) => {
     const barrel = new THREE.Mesh(barrelGeo, MAT.wood);
     barrel.position.set(x, 0.48, z); barrel.castShadow = true; barrel.receiveShadow = true;
-    scene.add(barrel);
+    oldTownDressing.add(barrel);
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.03, 6, 20), MAT.iron);
     hoop.rotation.x = Math.PI / 2; hoop.position.set(x, 0.72, z);
-    scene.add(hoop);
+    oldTownDressing.add(hoop);
     if (i % 2 === 0) {
       const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), MAT.wood);
       crate.position.set(x + 0.95, 0.43, z + 0.3);
       crate.rotation.y = texRnd() * 0.8;
       crate.castShadow = true; crate.receiveShadow = true;
-      scene.add(crate);
+      oldTownDressing.add(crate);
     }
   });
 }
@@ -395,6 +404,207 @@ function lampPost(x, z) {
   return g;
 }
 [[6.4, 6.4], [-6.4, 6.4], [8.6, -3.4], [-8.6, -3.4]].forEach(([x, z]) => lampPost(x, z));
+
+// ---------------- districts: relighting + plaza dressing ----------------
+// Each district relights the same plaza and swaps its dressing, so
+// progress is visible in the world: Old Town slate dusk with barrels
+// and crates; the Verdigris Quarter in copper-green gloaming with
+// market stalls under verdigris awnings; the Lantern Steps in deep
+// night strung with paper lanterns and stone step-lanterns.
+const verdigrisDressing = new THREE.Group();
+const lanternDressing = new THREE.Group();
+scene.add(verdigrisDressing, lanternDressing);
+{
+  // Verdigris Quarter: market stalls + planters
+  const awningTex = canvasTexture(256, 128, (g, w, h) => {
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = i % 2 ? '#3f7d74' : '#e8dcc0';
+      g.fillRect(i * (w / 8), 0, w / 8, h);
+    }
+    g.fillStyle = 'rgba(30,40,38,0.18)';
+    for (let i = 0; i < 8; i++) g.fillRect(i * (w / 8), 0, 3, h);
+  }, 1, 1);
+  const awningMat = new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.9, side: THREE.DoubleSide });
+  const shrubMat = new THREE.MeshStandardMaterial({ color: 0x2e5d4a, roughness: 0.95 });
+  function stall(x, z, rot) {
+    const g = new THREE.Group();
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.95, 1.15), MAT.wood);
+    counter.position.y = 0.48; counter.castShadow = true; counter.receiveShadow = true;
+    g.add(counter);
+    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.1, 1.35), MAT.trim);
+    counterTop.position.y = 1.0; counterTop.castShadow = true;
+    g.add(counterTop);
+    [[-1.18, -0.5], [1.18, -0.5], [-1.18, 0.5], [1.18, 0.5]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.5, 8), MAT.iron);
+      post.position.set(px, 1.25, pz); post.castShadow = true;
+      g.add(post);
+    });
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.07, 1.75), awningMat);
+    awning.position.y = 2.62; awning.rotation.x = -0.24; awning.castShadow = true;
+    g.add(awning);
+    const valance = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.34, 0.05), awningMat);
+    valance.position.set(0, 2.32, 0.86);
+    g.add(valance);
+    // copper pots and jars on the counter
+    for (let k = 0; k < 5; k++) {
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13 + (k % 3) * 0.035, 0.17, 0.3 + (k % 2) * 0.14, 12),
+        k % 2 ? MAT.verdigris : MAT.brass,
+      );
+      pot.position.set(-0.95 + k * 0.47, 1.22, (k % 2 ? 0.22 : -0.18));
+      pot.castShadow = true;
+      g.add(pot);
+    }
+    g.position.set(x, 0, z); g.rotation.y = rot;
+    verdigrisDressing.add(g);
+  }
+  stall(-7.4, 2.2, 0.85);
+  stall(7.4, 2.2, -0.85);
+  stall(-8.2, -3.6, 1.9);
+  stall(8.2, -3.6, -1.9);
+  // planters with clipped shrubs flanking the steps
+  [[-5.6, 5.2], [5.6, 5.2], [-5.9, -1.2], [5.9, -1.2]].forEach(([x, z]) => {
+    const planter = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.72, 8), MAT.verdigris);
+    planter.position.set(x, 0.36, z); planter.castShadow = true; planter.receiveShadow = true;
+    verdigrisDressing.add(planter);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 24), MAT.brassDark);
+    rim.rotation.x = Math.PI / 2; rim.position.set(x, 0.74, z);
+    verdigrisDressing.add(rim);
+    const shrub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), shrubMat);
+    shrub.position.set(x, 1.28, z); shrub.scale.y = 1.18; shrub.castShadow = true;
+    verdigrisDressing.add(shrub);
+  });
+  // a verdigris fountain basin off to the left of the plaza
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.62, 20), MAT.stone);
+  basin.position.set(-9.6, 0.31, 5.6); basin.castShadow = true; basin.receiveShadow = true;
+  verdigrisDressing.add(basin);
+  const water = new THREE.Mesh(
+    new THREE.CircleGeometry(1.38, 24),
+    new THREE.MeshStandardMaterial({ color: 0x2a5d5a, emissive: 0x1d4a48, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.35 }),
+  );
+  water.rotation.x = -Math.PI / 2; water.position.set(-9.6, 0.64, 5.6);
+  verdigrisDressing.add(water);
+  const fountainPost = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.5, 10), MAT.verdigris);
+  fountainPost.position.set(-9.6, 1.25, 5.6); fountainPost.castShadow = true;
+  verdigrisDressing.add(fountainPost);
+  const fountainBell = makeBell(0.85);
+  fountainBell.position.set(-9.6, 2.15, 5.6);
+  verdigrisDressing.add(fountainBell);
+}
+{
+  // Lantern Steps: paper-lantern strings + stone step lanterns.
+  // Strings run down the sides and across the back, never across
+  // the pointer corridor in front of the bells.
+  const paperMats = [0xffb45e, 0xf2d492, 0xe88a4d].map((c) => new THREE.MeshStandardMaterial({
+    color: 0x4a3418, emissive: c, emissiveIntensity: 2.1, roughness: 0.6,
+  }));
+  paperMats.forEach((m) => lampGlassMats.push(m));
+  const stringMat = new THREE.MeshBasicMaterial({ color: 0x1a2030 });
+  function lanternString(from, to, count) {
+    const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+    const mid = a.clone().add(b).multiplyScalar(0.5); mid.y -= 1.15;
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const rope = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.022, 5), stringMat);
+    lanternDressing.add(rope);
+    for (let k = 1; k <= count; k++) {
+      const p = curve.getPoint(k / (count + 1));
+      const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.3, 5), stringMat);
+      drop.position.set(p.x, p.y - 0.15, p.z);
+      lanternDressing.add(drop);
+      const lantern = new THREE.Mesh(
+        new THREE.SphereGeometry(0.27, 14, 10), paperMats[k % paperMats.length],
+      );
+      lantern.scale.y = 0.82;
+      lantern.position.set(p.x, p.y - 0.52, p.z);
+      lanternDressing.add(lantern);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.08, 8), MAT.iron);
+      cap.position.set(p.x, p.y - 0.28, p.z);
+      lanternDressing.add(cap);
+    }
+  }
+  lanternString([-6.4, 4.3, 6.4], [-8.6, 4.3, -3.4], 7);
+  lanternString([6.4, 4.3, 6.4], [8.6, 4.3, -3.4], 7);
+  lanternString([-8.6, 4.3, -3.4], [8.6, 4.3, -3.4], 11);
+  lanternString([-4.15, 11.9, 3.35], [-8.6, 4.3, -3.4], 6);
+  lanternString([4.15, 11.9, 3.35], [8.6, 4.3, -3.4], 6);
+  // stone step lanterns flanking the plinth steps
+  [[-4.9, 4.6], [4.9, 4.6], [-5.4, 0.4], [5.4, 0.4]].forEach(([x, z]) => {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.3, 8), MAT.stoneDark);
+    base.position.y = 0.15; base.castShadow = true; g.add(base);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.85, 8), MAT.stone);
+    shaft.position.y = 0.72; shaft.castShadow = true; g.add(shaft);
+    const chamberMat = new THREE.MeshStandardMaterial({
+      color: 0x4a3418, emissive: 0xffb45e, emissiveIntensity: 2.3, roughness: 0.4,
+    });
+    lampGlassMats.push(chamberMat);
+    const chamber = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.52, 0.52), chamberMat);
+    chamber.position.y = 1.42; g.add(chamber);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.62), MAT.stoneDark);
+    frame.position.y = 1.16; g.add(frame);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.42, 4), MAT.stoneDark);
+    cap.rotation.y = Math.PI / 4; cap.position.y = 1.9; cap.castShadow = true; g.add(cap);
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), MAT.brass);
+    jewel.position.y = 2.18; g.add(jewel);
+    g.position.set(x, 0, z);
+    lanternDressing.add(g);
+  });
+}
+
+const DISTRICTS = {
+  'The Old Town': {
+    dressing: () => oldTownDressing,
+    fog: 0x2a3448, horizon: [0.86, 0.52, 0.28], mid: [0.24, 0.34, 0.46], zenith: [0.07, 0.11, 0.22],
+    hemiSky: 0x93a7cc, hemiGround: 0x4a3a28, hemi: 0.85,
+    moon: 0xc3d2f2, moonI: 1.9, lantern: 0xffb45e, lanternI: 120, plaza: 0xff9c46, plazaI: 46,
+    lampEmissive: 0xffb45e, exposure: 1.14, stars: 0.85,
+    houseWall: 0x4a5064, houseWall2: 0x5a4f52, houseRoof: 0x333c52, houseRoof2: 0x54383c,
+  },
+  'The Verdigris Quarter': {
+    dressing: () => verdigrisDressing,
+    fog: 0x22383c, horizon: [0.62, 0.58, 0.34], mid: [0.16, 0.34, 0.36], zenith: [0.05, 0.13, 0.2],
+    hemiSky: 0x8fc4b8, hemiGround: 0x3a4030, hemi: 0.8,
+    moon: 0xb8e0d4, moonI: 1.65, lantern: 0xffc98a, lanternI: 105, plaza: 0x7fc4a8, plazaI: 40,
+    lampEmissive: 0xffc98a, exposure: 1.1, stars: 0.7,
+    houseWall: 0x3f5558, houseWall2: 0x4c5a4e, houseRoof: 0x2c4a4c, houseRoof2: 0x3d5a50,
+  },
+  'The Lantern Steps': {
+    dressing: () => lanternDressing,
+    fog: 0x1c2236, horizon: [0.72, 0.4, 0.22], mid: [0.15, 0.2, 0.36], zenith: [0.03, 0.05, 0.14],
+    hemiSky: 0x7286b8, hemiGround: 0x3d2c1e, hemi: 0.68,
+    moon: 0xd4def8, moonI: 1.55, lantern: 0xffa64d, lanternI: 140, plaza: 0xff8f3d, plazaI: 58,
+    lampEmissive: 0xffa64d, exposure: 1.18, stars: 1.0,
+    houseWall: 0x3c4258, houseWall2: 0x4a3e46, houseRoof: 0x2a3049, houseRoof2: 0x453036,
+  },
+};
+let currentDistrict = 'The Old Town';
+let lanternBase = 120, plazaBase = 46, starBase = 0.85;
+function applyDistrict(name) {
+  const d = DISTRICTS[name] || DISTRICTS['The Old Town'];
+  currentDistrict = DISTRICTS[name] ? name : 'The Old Town';
+  oldTownDressing.visible = d.dressing() === oldTownDressing;
+  verdigrisDressing.visible = d.dressing() === verdigrisDressing;
+  lanternDressing.visible = d.dressing() === lanternDressing;
+  scene.fog.color.setHex(d.fog);
+  skyUniforms.uHorizon.value.setRGB(...d.horizon);
+  skyUniforms.uMid.value.setRGB(...d.mid);
+  skyUniforms.uZenith.value.setRGB(...d.zenith);
+  hemiLight.color.setHex(d.hemiSky);
+  hemiLight.groundColor.setHex(d.hemiGround);
+  hemiLight.intensity = d.hemi;
+  moonLight.color.setHex(d.moon);
+  moonLight.intensity = d.moonI;
+  lanternLight.color.setHex(d.lantern);
+  plazaGlow.color.setHex(d.plaza);
+  lanternBase = d.lanternI; plazaBase = d.plazaI; starBase = d.stars;
+  lampGlassMats.forEach((m) => { if (m.emissive) m.emissive.setHex(d.lampEmissive); });
+  renderer.toneMappingExposure = d.exposure;
+  MAT.houseWall.color.setHex(d.houseWall);
+  MAT.houseWall2.color.setHex(d.houseWall2);
+  MAT.houseRoof.color.setHex(d.houseRoof);
+  MAT.houseRoof2.color.setHex(d.houseRoof2);
+}
+applyDistrict('The Old Town');
 
 // ---------------- the tower ----------------
 const TIER_R = [2.55, 2.2, 1.85];
@@ -784,6 +994,11 @@ function showScreen(name) {
   $('controls-line').classList.toggle('hidden', !inPlay);
 }
 
+const DISTRICT_TAG = {
+  'The Old Town': ' · slate dusk',
+  'The Verdigris Quarter': ' · copper-green gloaming',
+  'The Lantern Steps': ' · deep night, paper lanterns',
+};
 function buildLevelCards() {
   const box = $('level-cards');
   box.innerHTML = '';
@@ -793,7 +1008,8 @@ function buildLevelCards() {
       lastDistrict = l.district;
       const label = document.createElement('p');
       label.className = 'district-label';
-      label.textContent = l.district;
+      label.textContent = l.district + DISTRICT_TAG[l.district];
+      label.dataset.district = l.district;
       box.appendChild(label);
     }
     const locked = !unlockAll && l.id > save.unlocked;
@@ -810,6 +1026,8 @@ function buildLevelCards() {
         : `par ${l.par} turns · budget ${l.budget}${best ? ` · best ${best} turns` : ''}`}</span></span>` +
       `<span class="card-rank${rank ? '' : ' empty'}">${rank || (locked ? '—' : '·')}</span>`;
     card.addEventListener('click', () => { ensureAudio(); sfx.tick(); startLevel(l.id); });
+    card.addEventListener('mouseenter', () => applyDistrict(l.district));
+    card.addEventListener('focus', () => applyDistrict(l.district));
     box.appendChild(card);
   }
   const rung = Object.keys(save.ranks).length;
@@ -822,6 +1040,8 @@ function updateHUD() {
   $('hud-turns').textContent = `${state.turns} turn${state.turns === 1 ? '' : 's'} · par ${level.par}`;
   $('hud-weights-n').textContent = save.counterweights;
   $('hint').textContent = level.hint;
+  document.querySelector('.ledger-title').textContent =
+    level.district + ' — clockmender\'s ledger';
   const pips = $('budget-pips');
   pips.innerHTML = '';
   for (let i = 0; i < level.budget; i++) {
@@ -850,6 +1070,7 @@ const shortestTo = (offset, current) => {
 
 function startLevel(id) {
   level = levelById(id);
+  applyDistrict(level.district);
   mode = 'play';
   paused = false;
   clearTimeout(completeTimer);
@@ -948,6 +1169,7 @@ function onWin() {
     (state.turns <= level.par ? ' · a mender’s touch.' : '.');
   const isLast = level.id >= LEVELS.length;
   $('btn-next').textContent = isLast ? 'Return to the plaza' : 'Next tower';
+  $('btn-complete-menu').style.display = isLast ? 'none' : '';
   completeTimer = setTimeout(() => showScreen('complete'), 1150);
 }
 
@@ -1161,12 +1383,12 @@ function frame() {
   // lantern sway + flicker (flashing toggle stills both)
   const flicker = save.settings.flash
     ? 1 + Math.sin(elapsed * 11.3) * 0.05 + Math.sin(elapsed * 23.7) * 0.035 : 1;
-  lanternLight.intensity = 120 * flicker;
-  plazaGlow.intensity = 46 * flicker;
+  lanternLight.intensity = lanternBase * flicker;
+  plazaGlow.intensity = plazaBase * flicker;
   lampGlassMats.forEach((m) => { m.emissiveIntensity = 2.5 * flicker; });
   archLantern.rotation.z = save.settings.flash ? Math.sin(elapsed * 0.8) * 0.045 : 0;
   archLantern.rotation.x = save.settings.flash ? Math.sin(elapsed * 0.63 + 1) * 0.03 : 0;
-  starMat.opacity = save.settings.flash ? 0.78 + Math.sin(elapsed * 0.7) * 0.14 : 0.85;
+  starMat.opacity = starBase * (save.settings.flash ? 0.92 + Math.sin(elapsed * 0.7) * 0.14 : 1);
 
   updateParticles(dt);
 
@@ -1220,6 +1442,7 @@ window.__rings = {
     counterweights: save.counterweights,
     rank: state.status === 'won' ? rankFor(level, state.turns) : null,
     hoveredTier,
+    district: currentDistrict,
   }),
   start: (id) => startLevel(id),
   turn: (tier, dir) => tryTurn(tier, dir),

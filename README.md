@@ -34,11 +34,15 @@ true at dusk.
 There is no oracle: the pointer and the bells are shown, never the
 turn sequence. Hovering a tier shows only which way it would turn.
 
-## The towers (v0.2.0)
+## The towers (v0.3.0)
 
-Six towers in the Old Town, sawtooth pars 4 / 6 / 5 / 5 / 6 / 6.
-Every tower's bells start on distinct notches spread around the
-stone, never clustered on one face:
+Twelve towers across three districts, sawtooth pars
+4 / 6 / 5 / 5 / 6 / 6 / 5 / 6 / 5 / 6 / 5 / 6. Every tower's bells
+start on distinct notches spread around the stone, never clustered
+on one face. Each district relights the plaza and swaps its
+dressing — hover a tower card in the menu and the plaza answers.
+
+**The Old Town** — slate dusk, barrels and crates:
 
 1. **The Market Tower** — learn the gearing.
 2. **The Verdigris Tower** — the middle bell starts true; keep it.
@@ -50,8 +54,32 @@ stone, never clustered on one face:
 6. **The Watch Tower** — the middle rings true, the top faces
    away; whoever steals the middle must give it back.
 
-More towers, districts and the sealed depth systems (counterweight
-decoupling, chime schedules, worn teeth) arrive in later milestones.
+**The Verdigris Quarter** — copper-green gloaming, market stalls
+under striped awnings, a fountain:
+
+7. **The Fountain Tower** — the middle bell faces clean away; set
+   it with its neighbours.
+8. **The Copperdome Tower** — middle true, top away, bottom two
+   out. Spend the middle last.
+9. **The Raincourt Tower** — the bottom already rings true; only
+   the middle can steal it.
+
+**The Lantern Steps** — deep night, paper-lantern strings and
+stone step lanterns:
+
+10. **The Lamplighter Tower** — bottom away, middle true, top one
+    notch back.
+11. **The Ninety Steps Tower** — the bells stair down the tower,
+    none of them home.
+12. **The Mender's Tower** — every bell crowds the pointer's
+    shoulder, yet none stands under it.
+
+The sealed depth systems (counterweight decoupling, chime
+schedules, worn teeth) arrive in later milestones.
+
+![The Verdigris Quarter](docs/screenshots/tower7-1280x720.png)
+
+![The Lantern Steps](docs/screenshots/tower10-1280x720.png)
 
 ## Tech
 

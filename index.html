@@ -6,7 +6,7 @@
 <title>The Clockmender's Rings — a clock-tower ring-alignment puzzle</title>
 <meta name="description" content="The Clockmender's Rings: a 3D clock-tower puzzle. Turn the geared stone tiers one notch at a time and bring every brass bell under the pointer arch before your turns run out.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.2.0">
+<link rel="stylesheet" href="style.css?v=0.3.0">
 <script type="importmap">
 {
   "imports": {
@@ -79,7 +79,7 @@
     <p class="eyebrow">✦ &nbsp;A clock-tower ring-alignment puzzle&nbsp; ✦</p>
     <h1>The Clockmender's <span>Rings</span></h1>
     <p class="title-rule" aria-hidden="true">— ⚙ —</p>
-    <p class="lede">Three stone tiers, geared tooth to tooth, each carrying one brass bell. Turn a tier and its neighbours gear back — bring every bell under the pointer arch before your turns run out, and the tower rings true at dusk.</p>
+    <p class="lede">Three stone tiers, geared tooth to tooth, each carrying one brass bell. Turn a tier and its neighbours gear back — bring every bell under the pointer arch before your turns run out. Twelve towers across three districts ring true at dusk.</p>
     <button id="btn-play" class="primary" type="button">Climb the tower</button>
     <div class="menu-row">
       <button id="btn-how" class="secondary" type="button">The mender's craft</button>
@@ -97,6 +97,7 @@
       <li><strong>Turn a tier.</strong> Click a stone tier — or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> bottom-to-top — to turn it one notch clockwise. <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> (or Shift-click) turns it back.</li>
       <li><strong>The gearing bites.</strong> Each neighbouring tier gears one notch the opposite way. The middle tier disturbs both of its neighbours; the end tiers disturb only the middle.</li>
       <li><strong>Ring true.</strong> Line all three brass bells under the pointer arch within the turn budget. Fewer turns, finer rank — S at par, A near it, B by a whisker.</li>
+      <li><strong>Three districts.</strong> The Old Town at slate dusk, the Verdigris Quarter in copper-green gloaming, the Lantern Steps in deep night — each relights the plaza as you climb.</li>
       <li><strong>Counterweights.</strong> Spare budget turns bank as counterweights when a tower first rings true. The guild has sealed pages on spending them — later towers will open them.</li>
       <li><strong>Cheap failure.</strong> <kbd>⌫</kbd> winds the tower back free, <kbd>U</kbd> undoes one turn, <kbd>P</kbd> pauses, <kbd>M</kbd> mutes. Running out of turns costs nothing but pride.</li>
     </ul>
@@ -145,6 +146,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=0.2.0"></script>
+<script type="module" src="game.js?v=0.3.0"></script>
 </body>
 </html>

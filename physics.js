@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.2.0 — pure deterministic simulation.
+// The Clockmender's Rings v0.3.0 — pure deterministic simulation.
 // No DOM, no Three.js, no Math.random. A 3D clock-tower
 // ring-alignment puzzle: three stone tiers, each with one brass
 // bell window, geared together. Turn a tier one notch (60°) and
@@ -19,7 +19,7 @@
 // A level opts in via `chimeEvery` / `wornTier`; the M1 towers
 // carry neither, so M1 play is the pure geared core.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 export const NOTCHES = 6;          // 60° per notch
 export const TIERS = 3;            // bottom, middle, top
 export const PRICES = { decouple: 3 };
@@ -28,9 +28,12 @@ export const PRICES = { decouple: 3 };
 // formula): the exact BFS below finds the fewest-turn solution.
 // budget = par + 3; spare budget turns bank as counterweights.
 // Scrambles are bell offsets in notches clockwise from the
-// pointer, bottom-to-top. Sawtooth: teach 4, spike 6, rest 5,
-// rest 5, spike 6, spike held 6 — bells start on distinct
-// notches spread around the tower, never clustered.
+// pointer, bottom-to-top. Sawtooth across twelve towers and
+// three districts: 4/6/5/5/6/6 (Old Town), 5/6/5 (Verdigris
+// Quarter), 6/5/6 (Lantern Steps) — bells start on distinct
+// notches spread around the tower, never clustered. Pure-core
+// par ceiling under the bot gates is 6; M4's bound systems are
+// what raise late towers past it.
 export const LEVELS = [
   {
     id: 1, name: 'The Market Tower', district: 'The Old Town',
@@ -67,6 +70,42 @@ export const LEVELS = [
     scramble: [5, 0, 3], par: 6, budget: 9,
     chimeEvery: null, wornTier: null,
     hint: 'The middle bell rings true and the top faces away. Whoever steals the middle must be made to give it back.',
+  },
+  {
+    id: 7, name: 'The Fountain Tower', district: 'The Verdigris Quarter',
+    scramble: [2, 3, 5], par: 5, budget: 8,
+    chimeEvery: null, wornTier: null,
+    hint: 'The middle bell faces clean away from the pointer. Turn the end tiers and the middle answers — set it with its neighbours first.',
+  },
+  {
+    id: 8, name: 'The Copperdome Tower', district: 'The Verdigris Quarter',
+    scramble: [2, 0, 3], par: 6, budget: 9,
+    chimeEvery: null, wornTier: null,
+    hint: 'The middle bell rings true under its copper dome. The top faces away and the bottom stands two notches out — spend the middle last.',
+  },
+  {
+    id: 9, name: 'The Raincourt Tower', district: 'The Verdigris Quarter',
+    scramble: [0, 5, 3], par: 5, budget: 8,
+    chimeEvery: null, wornTier: null,
+    hint: 'The bottom bell already rings true. Only the middle tier can steal it, so count every middle turn twice.',
+  },
+  {
+    id: 10, name: "The Lamplighter Tower", district: 'The Lantern Steps',
+    scramble: [3, 0, 5], par: 6, budget: 9,
+    chimeEvery: null, wornTier: null,
+    hint: 'Bottom bell away, middle true, top one notch back. The lamplighter\'s round: bring the ends home without darkening the middle.',
+  },
+  {
+    id: 11, name: 'The Ninety Steps Tower', district: 'The Lantern Steps',
+    scramble: [5, 3, 2], par: 5, budget: 8,
+    chimeEvery: null, wornTier: null,
+    hint: 'The bells stair down the tower, none of them home. A short climb — if you count the gearing before the first step.',
+  },
+  {
+    id: 12, name: "The Mender's Tower", district: 'The Lantern Steps',
+    scramble: [1, 4, 5], par: 6, budget: 9,
+    chimeEvery: null, wornTier: null,
+    hint: 'The mender\'s own tower: every bell crowds the pointer\'s shoulder, yet none stands under it. No lazy turn survives here.',
   },
 ];
 
