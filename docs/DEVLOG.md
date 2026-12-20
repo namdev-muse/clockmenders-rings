@@ -1,5 +1,13 @@
 # The Clockmender's Rings — devlog
 
+## v1.0.0 — M6 release (2026-12-20)
+
+Release-only bump from the playtested v0.5.0 build: version strings,
+README and this entry. No gameplay, feel or UI code changes. Twelve
+towers across three districts, counterweight decoupling, chime
+schedules and worn teeth bound, PEAK visual scorecard 2.7 average
+with no category below 2, final live playthrough on Tower XII.
+
 ## v0.5.0 — M5 PEAK presentation pass (2026-12-20)
 
 - **The town got authored.** Timber-framed plaster houses with
