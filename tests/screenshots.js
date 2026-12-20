@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.5.0 — capture menu + active-play
+// The Clockmender's Rings v1.0.0 — capture menu + active-play
 // shots into docs/screenshots/ for README + eye inspection:
 // every tower, a motion sequence (approach -> turn -> aftermath),
 // the rung-true and over-budget states, size sweep, fps evidence.

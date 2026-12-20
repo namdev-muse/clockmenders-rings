@@ -1,4 +1,4 @@
-// The Clockmender's Rings v0.5.0 — headless render check: menu
+// The Clockmender's Rings v1.0.0 — headless render check: menu
 // over the live dusk plaza, ledger chips unseal one system at a
 // time (counterweights IV, chime VII, worn tooth X), solver
 // lines ring Towers I–XII true at bound par through public
@@ -25,7 +25,7 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Clockmender\'s Rings',
     (await page.locator('#screen-menu h1').innerText()).includes('Clockmender'));
-  check('hook reports v0.5.0', await page.evaluate(() => window.__rings.version) === '0.5.0');
+  check('hook reports v1.0.0', await page.evaluate(() => window.__rings.version) === '1.0.0');
   check('twelve tower cards', await page.locator('.level-card').count() === 12);
   check('three district headings', await page.locator('.district-label').count() === 3);
   check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
