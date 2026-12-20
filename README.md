@@ -43,7 +43,7 @@ true at dusk.
 There is no oracle: the pointer and the bells are shown, never the
 turn sequence. Hovering a tier shows only which way it would turn.
 
-## The towers (v0.5.0)
+## The towers (v1.0.0)
 
 Twelve towers across three districts, bound pars
 4 / 6 / 5 / 5 / 6 / 6 / 5 / 6 / 7 / 6 / 6 / 8 — certified by the
